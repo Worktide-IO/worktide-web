@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
  * `/forgot-password` here, but the real "request password reset" form was
  * never committed. The backend flow exists (ForgotPasswordController +
  * PasswordResetService); wire this page to `POST /v1/auth/forgot-password`
- * when building it. See ../worktide-portal/docs/PLAN.md.
+ * when building it. See ../portal/docs/PLAN.md.
  */
 export function ForgotPasswordPage() {
   const { t } = useTranslation();

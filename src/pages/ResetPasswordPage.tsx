@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
  * `/reset-password` here, but the real "set new password" form was never
  * committed. The backend flow exists (ResetPasswordController + PasswordPolicy,
  * token via `?token=`); wire this to `POST /v1/auth/reset-password` when
- * building it. See ../worktide-portal/docs/PLAN.md.
+ * building it. See ../portal/docs/PLAN.md.
  */
 export function ResetPasswordPage() {
   const { t } = useTranslation();
