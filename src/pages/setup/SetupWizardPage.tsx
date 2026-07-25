@@ -181,7 +181,7 @@ export function SetupWizardPage() {
     <div className="min-h-screen grid place-items-center bg-muted/40 p-6">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center items-center space-y-2">
-          <BrandLogo className="h-9 w-auto" />
+          <BrandLogo className="mx-auto block h-9 w-auto" />
           <div>
             <CardTitle className="text-base">{t('setup.welcome')}</CardTitle>
             <CardDescription>

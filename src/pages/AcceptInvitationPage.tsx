@@ -81,7 +81,7 @@ export function AcceptInvitationPage() {
       <div className="flex w-full max-w-sm flex-col gap-6">
         <Card className="w-full">
           <CardHeader className="text-center items-center">
-            <BrandLogo className="h-9 w-auto" />
+            <BrandLogo className="mx-auto block h-9 w-auto" />
             <CardDescription>{t('accept_invitation.description')}</CardDescription>
           </CardHeader>
           <CardContent>

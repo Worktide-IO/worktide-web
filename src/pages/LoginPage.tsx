@@ -87,7 +87,7 @@ export function LoginPage() {
       <Card className="w-full">
         <form onSubmit={onSubmit} noValidate>
           <CardHeader className="text-center items-center">
-            <BrandLogo className="h-9 w-auto" />
+            <BrandLogo className="mx-auto block h-9 w-auto" />
             <CardDescription>{t('login.subtitle')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

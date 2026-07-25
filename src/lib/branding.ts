@@ -15,6 +15,7 @@ export type Branding = {
   legalName: string;
   logoUrl: string;
   logoUrlDark: string;
+  faviconUrl: string;
   primaryColor: string;
   accentColor: string;
   imprintUrl: string;
@@ -32,6 +33,7 @@ export const DEFAULT_BRANDING: Branding = {
   legalName: 'Worktide',
   logoUrl: '',
   logoUrlDark: '',
+  faviconUrl: '',
   primaryColor: '#0F8C72',
   accentColor: '#E0623A',
   imprintUrl: '',
@@ -78,6 +80,26 @@ export function applyBranding(b: Branding): void {
 
   const themeColor = document.querySelector('meta[name="theme-color"]');
   themeColor?.setAttribute('content', b.primaryColor);
+
+  applyFavicon(b.faviconUrl);
+}
+
+/**
+ * Swap the browser-tab favicon at runtime. Empty URL keeps the bundled icon
+ * (so the very first paint, before branding is known, still has one). Rewrites
+ * the primary <link rel="icon"> in place so an operator can rebrand the tab icon
+ * via BRAND_FAVICON_URL without rebuilding the SPA.
+ */
+function applyFavicon(url: string): void {
+  if (!url) return;
+  let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'icon';
+    document.head.appendChild(link);
+  }
+  link.type = url.endsWith('.svg') ? 'image/svg+xml' : '';
+  link.href = url;
 }
 
 /** Fetch branding from the public endpoint, applying defaults for missing keys. */
