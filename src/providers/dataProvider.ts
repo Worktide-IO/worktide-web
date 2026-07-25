@@ -70,6 +70,18 @@ export const dataProvider: DataProvider = {
         case 'lte':
           base[`${field}[before]`] = f.value;
           break;
+        // Numeric RangeFilter (e.g. price/stock facets). `between` takes [min, max].
+        case 'gt':
+          base[`${field}[gt]`] = f.value;
+          break;
+        case 'lt':
+          base[`${field}[lt]`] = f.value;
+          break;
+        case 'between':
+          if (Array.isArray(f.value) && f.value.length === 2) {
+            base[`${field}[between]`] = `${f.value[0]}..${f.value[1]}`;
+          }
+          break;
         case 'null':
           base[`exists[${field}]`] = !f.value;
           break;
