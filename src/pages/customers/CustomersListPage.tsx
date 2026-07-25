@@ -20,7 +20,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
 import {
   Table,
   TableBody,
@@ -63,16 +65,22 @@ const STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'destructive' | '
 /** Widen the (stale) generated Customer type with the relationship-type flags. */
 type CustomerRow = Row<CustomerJsonld> & { isCustomer?: boolean; isVendor?: boolean };
 
+/** All customer statuses except "inactive" — the default view hides inactive. */
+const NON_INACTIVE_STATUSES = ['prospect', 'active', 'churned', 'archived'];
+
 export function CustomersListPage() {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [showInactive, setShowInactive] = useState(false);
 
   const { tableQuery, setFilters, setCurrentPage, setPageSize, currentPage, pageSize } = useTable<
     Row<CustomerJsonld>
   >({
     resource: 'customers',
+    // Default view hides inactive customers (see applyFilters + the switch).
+    filters: { initial: [{ field: 'status', operator: 'eq', value: NON_INACTIVE_STATUSES }] },
     sorters: { initial: [{ field: 'name', order: 'asc' }] },
     pagination: { currentPage: 1, pageSize: 25 },
     syncWithLocation: true,
@@ -89,10 +97,15 @@ export function CustomersListPage() {
     return m;
   }, [industries]);
 
-  const applyFilters = (newSearch: string, newStatus: string, newType: string) => {
+  const applyFilters = (newSearch: string, newStatus: string, newType: string, newShowInactive: boolean) => {
     const filters = [];
     if (newSearch) filters.push({ field: 'name', operator: 'contains' as const, value: newSearch });
-    if (newStatus !== 'all') filters.push({ field: 'status', operator: 'eq' as const, value: newStatus });
+    // Explicit status pick wins; otherwise hide inactive by default unless the switch is on.
+    if (newStatus !== 'all') {
+      filters.push({ field: 'status', operator: 'eq' as const, value: newStatus });
+    } else if (!newShowInactive) {
+      filters.push({ field: 'status', operator: 'eq' as const, value: NON_INACTIVE_STATUSES });
+    }
     if (newType === 'customer') filters.push({ field: 'isCustomer', operator: 'eq' as const, value: true });
     if (newType === 'vendor') filters.push({ field: 'isVendor', operator: 'eq' as const, value: true });
     setFilters(filters, 'replace');
@@ -139,7 +152,7 @@ export function CustomersListPage() {
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
-                  applyFilters(e.target.value, statusFilter, typeFilter);
+                  applyFilters(e.target.value, statusFilter, typeFilter, showInactive);
                 }}
                 className="pl-8"
               />
@@ -148,7 +161,7 @@ export function CustomersListPage() {
               value={typeFilter}
               onValueChange={(v) => {
                 setTypeFilter(v);
-                applyFilters(search, statusFilter, v);
+                applyFilters(search, statusFilter, v, showInactive);
               }}
             >
               <SelectTrigger className="w-40">
@@ -164,7 +177,7 @@ export function CustomersListPage() {
               value={statusFilter}
               onValueChange={(v) => {
                 setStatusFilter(v);
-                applyFilters(search, v, typeFilter);
+                applyFilters(search, v, typeFilter, showInactive);
               }}
             >
               <SelectTrigger className="w-48">
@@ -179,6 +192,22 @@ export function CustomersListPage() {
                 <SelectItem value="archived">{t('customers_list.status_archived')}</SelectItem>
               </SelectContent>
             </Select>
+            <div className="flex items-center gap-2">
+              <Switch
+                id="cust-show-inactive"
+                checked={showInactive}
+                onCheckedChange={(c) => {
+                  setShowInactive(c);
+                  applyFilters(search, statusFilter, typeFilter, c);
+                }}
+              />
+              <Label
+                htmlFor="cust-show-inactive"
+                className="cursor-pointer text-sm font-normal text-muted-foreground"
+              >
+                {t('customers_list.show_inactive')}
+              </Label>
+            </div>
           </div>
         </CardHeader>
         <CardContent>

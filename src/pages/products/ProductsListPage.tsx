@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
 
 type P = Row<ProductJsonld>;
 
@@ -63,6 +64,7 @@ export function ProductsListPage() {
   const [priceMin, setPriceMin] = useState('');
   const [priceMax, setPriceMax] = useState('');
   const [selAttrs, setSelAttrs] = useState<Record<string, string[]>>({});
+  const [showInactive, setShowInactive] = useState(false);
   const [facets, setFacets] = useState<FacetData | null>(null);
 
   useEffect(() => {
@@ -106,7 +108,14 @@ export function ProductsListPage() {
     const filters: CrudFilter[] = [];
     if (search) filters.push({ field: 'name', operator: 'contains', value: search });
     if (selCategory.length) filters.push({ field: 'category', operator: 'eq', value: selCategory });
-    if (selStatus.length) filters.push({ field: 'status', operator: 'eq', value: selStatus });
+    // Status: an explicit facet selection wins; otherwise hide inactive
+    // (myFactory has only InActive → stored as `deprecated`; no real EOL data)
+    // by default unless the "show inactive" switch is on.
+    if (selStatus.length) {
+      filters.push({ field: 'status', operator: 'eq', value: selStatus });
+    } else if (!showInactive) {
+      filters.push({ field: 'status', operator: 'eq', value: 'active' });
+    }
     if (inStockOnly) filters.push({ field: 'stockQty', operator: 'gt', value: 0 });
 
     const min = priceMin !== '' ? Math.round(Number(priceMin) * 100) : null;
@@ -124,7 +133,7 @@ export function ProductsListPage() {
     setFilters(filters, 'replace');
     setCurrentPage(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, selCategory, selStatus, inStockOnly, priceMin, priceMax, attrsKey]);
+  }, [search, selCategory, selStatus, inStockOnly, priceMin, priceMax, attrsKey, showInactive]);
 
   const activeCount =
     selCategory.length +
@@ -270,14 +279,29 @@ export function ProductsListPage() {
         <div className="min-w-0 flex-1 space-y-4">
           <Card>
             <CardHeader className="pb-2">
-              <div className="relative max-w-md">
-                <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-                <Input
-                  placeholder={t('product_list.search_name')}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-8"
-                />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="relative min-w-[220px] max-w-md flex-1">
+                  <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+                  <Input
+                    placeholder={t('product_list.search_name')}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="pl-8"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Switch
+                    id="show-inactive"
+                    checked={showInactive}
+                    onCheckedChange={setShowInactive}
+                  />
+                  <Label
+                    htmlFor="show-inactive"
+                    className="cursor-pointer text-sm font-normal text-muted-foreground"
+                  >
+                    {t('product_list.show_inactive')}
+                  </Label>
+                </div>
               </div>
             </CardHeader>
             <CardContent className="p-0">
