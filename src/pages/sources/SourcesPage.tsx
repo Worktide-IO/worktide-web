@@ -1,7 +1,7 @@
 import { useInvalidate, useList } from '@refinedev/core';
 import { intlLocale } from '@/lib/intl';
 import { useTranslation } from 'react-i18next';
-import { Activity, CheckCircle2, Loader2, Plug, Power, Trash2, XCircle } from 'lucide-react';
+import { Activity, CheckCircle2, Loader2, Plug, Power, RotateCw, Trash2, XCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { CATEGORY_ICON, CATEGORY_LABEL, findSourceType, SOURCE_CATALOG, type SourceCategory } from './catalog';
 import { SourceWizard } from './SourceWizard';
 
-const CATEGORIES: SourceCategory[] = ['mail', 'chat', 'social', 'ticketing', 'monitoring', 'analytics', 'webhook', 'voice', 'ai'];
+const CATEGORIES: SourceCategory[] = ['mail', 'chat', 'social', 'ticketing', 'monitoring', 'analytics', 'webhook', 'voice', 'ai', 'accounting', 'pm'];
 
 /**
  * Top-level Quellen-Page. Two-pane layout:
@@ -53,7 +53,7 @@ export function SourcesPage() {
 
   const tilesByCategory = useMemo(() => {
     const map: Record<SourceCategory, typeof SOURCE_CATALOG> = {
-      mail: [], chat: [], monitoring: [], webhook: [], voice: [], ai: [], ticketing: [], social: [], analytics: [],
+      mail: [], chat: [], monitoring: [], webhook: [], voice: [], ai: [], ticketing: [], social: [], analytics: [], accounting: [], pm: [],
     };
     for (const t of SOURCE_CATALOG) {
       map[t.category].push(t);
@@ -190,11 +190,14 @@ function ActiveSourceRow({
   const { t: translate } = useTranslation();
   const invalidate = useInvalidate();
   const [deleting, setDeleting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const def = findSourceType(channel.adapterCode);
   const Icon = def?.icon ?? Plug;
   const enabled = (channel as unknown as { enabled?: boolean }).enabled === true;
   const error = (channel as unknown as { lastSyncError?: string | null }).lastSyncError;
   const lastSynced = (channel as unknown as { lastSyncedAt?: string | null }).lastSyncedAt;
+  const caps = (channel as unknown as { capabilities?: string[] }).capabilities ?? [];
+  const isPullCapable = caps.includes('inbound');
 
   const remove = async () => {
     if (!channel.id) return;
@@ -209,6 +212,21 @@ function ActiveSourceRow({
       toast.error(detail ?? translate('toast.could_not_delete_source'));
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const syncNow = async () => {
+    if (!channel.id) return;
+    setSyncing(true);
+    try {
+      await api.post(`/channels/${channel.id}/sync`);
+      toast.success('Sync gestartet');
+      void invalidate({ resource: 'channels', invalidates: ['list'] });
+    } catch (err) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      toast.error(detail ?? 'Sync konnte nicht gestartet werden');
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -244,6 +262,11 @@ function ActiveSourceRow({
           </div>
         )}
       </button>
+      {isPullCapable ? (
+        <Button variant="ghost" size="icon" className="size-7" onClick={syncNow} disabled={!enabled || syncing} aria-label="Sync jetzt">
+          {syncing ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCw className="size-3.5" />}
+        </Button>
+      ) : null}
       <Button variant="ghost" size="icon" className="size-7" onClick={remove} disabled={deleting} aria-label={translate('action.delete')}>
         {deleting ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
       </Button>
