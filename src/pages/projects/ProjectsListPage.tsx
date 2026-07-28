@@ -123,12 +123,19 @@ export function ProjectsListPage() {
     setCurrentPage(1);
   };
 
+  // Stable primitive key so this effect re-runs only when the scope or the set
+  // of active-status IRIs actually changes — NOT on every render. The useList
+  // `statuses` result changes identity each render, so depending on it directly
+  // loops: effect → applyFilters → setFilters → re-render → new statuses ref →
+  // effect … which froze the whole app.
+  const activeStatusKey = useMemo(
+    () => (statuses?.data ?? []).filter((st) => !st.isCompleted).map((st) => st['@id']).join(','),
+    [statuses],
+  );
   useEffect(() => {
-    if (statuses) {
-      applyFilters(search, tagFilter);
-    }
+    applyFilters(search, tagFilter);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scope, statuses]);
+  }, [scope, activeStatusKey]);
 
   const rows = tableQuery.data?.data ?? [];
   const total = tableQuery.data?.total ?? 0;
