@@ -196,6 +196,10 @@ function ActiveSourceRow({
   const enabled = (channel as unknown as { enabled?: boolean }).enabled === true;
   const error = (channel as unknown as { lastSyncError?: string | null }).lastSyncError;
   const lastSynced = (channel as unknown as { lastSyncedAt?: string | null }).lastSyncedAt;
+  const syncStartedAt = (channel as unknown as { syncStartedAt?: string | null }).syncStartedAt;
+  // A sync is in progress while syncStartedAt is set and within the backend's
+  // 15-min stale window (a crashed run that never cleared is treated as done).
+  const isRunning = !!syncStartedAt && Date.now() - Date.parse(syncStartedAt) < 15 * 60 * 1000;
   const caps = (channel as unknown as { capabilities?: string[] }).capabilities ?? [];
   const isPullCapable = caps.includes('inbound');
 
@@ -245,7 +249,12 @@ function ActiveSourceRow({
           {def?.label ?? channel.adapterCode}
           {channel.address ? ` · ${channel.address}` : ''}
         </div>
-        {error ? (
+        {isRunning ? (
+          <div className="mt-0.5 flex items-center gap-1 text-xs text-primary">
+            <Loader2 className="size-3 shrink-0 animate-spin" />
+            <span>Läuft…</span>
+          </div>
+        ) : error ? (
           <div className="mt-0.5 flex items-center gap-1 text-xs text-destructive truncate" title={error}>
             <XCircle className="size-3 shrink-0" />
             <span className="truncate">{error}</span>
@@ -263,8 +272,8 @@ function ActiveSourceRow({
         )}
       </button>
       {isPullCapable ? (
-        <Button variant="ghost" size="icon" className="size-7" onClick={syncNow} disabled={!enabled || syncing} aria-label="Sync jetzt">
-          {syncing ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCw className="size-3.5" />}
+        <Button variant="ghost" size="icon" className="size-7" onClick={syncNow} disabled={!enabled || syncing || isRunning} aria-label="Sync jetzt">
+          {syncing || isRunning ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCw className="size-3.5" />}
         </Button>
       ) : null}
       <Button variant="ghost" size="icon" className="size-7" onClick={remove} disabled={deleting} aria-label={translate('action.delete')}>
