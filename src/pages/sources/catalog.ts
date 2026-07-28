@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
-import { Bell, Bot, ChartBar, Cpu, Globe, Inbox, Mail, MessageSquare, PenLine, Phone, Rss, Shield, Ticket, Webhook } from 'lucide-react';
+import { Bell, Bot, ChartBar, Cpu, FolderKanban, Globe, Inbox, Mail, MessageSquare, PenLine, Phone, Receipt, Rss, Shield, Ticket, Webhook } from 'lucide-react';
 
-export type SourceCategory = 'mail' | 'chat' | 'monitoring' | 'webhook' | 'voice' | 'ai' | 'ticketing' | 'social' | 'analytics';
+export type SourceCategory = 'mail' | 'chat' | 'monitoring' | 'webhook' | 'voice' | 'ai' | 'ticketing' | 'social' | 'analytics' | 'accounting' | 'pm';
 
 export type SourceTypeDef = {
   code: string;
@@ -45,6 +45,10 @@ export const SOURCE_CATALOG: SourceTypeDef[] = [
   // --- Analytics ---
   { code: 'matomo_analytics', label: 'Matomo Analytics', description: 'Täglicher Analytics-Report: Visits, Pages, Referrers.', category: 'analytics', icon: ChartBar, available: true, auth: 'token', setupHint: 'Matomo-URL + authToken + siteId.' },
 
+  // --- Buchhaltung & PM ---
+  { code: 'lexoffice', label: 'Lexoffice', description: 'Kunden, Kontakte, Rechnungen & Umsatz aus Lexoffice', category: 'accounting', icon: Receipt, available: true, auth: 'apikey_pat', setupHint: 'API-Key aus Lexoffice → Einstellungen → Öffentliche API' },
+  { code: 'awork', label: 'awork', description: 'Firmen, Kontakte & Projekte aus awork', category: 'pm', icon: FolderKanban, available: true, auth: 'apikey_pat', setupHint: 'API-Key aus awork → Einstellungen → Integrationen → API' },
+
   // --- Coming-soon ---
   { code: 'slack_bot', label: 'Slack', description: 'Slack-Bot-User für Channel-Nachrichten.', category: 'chat', icon: MessageSquare, available: false, auth: 'oauth' },
   { code: 'teams_bot', label: 'Microsoft Teams', description: 'Teams-Bot über die Bot Framework SDK.', category: 'chat', icon: MessageSquare, available: false, auth: 'oauth' },
@@ -64,6 +68,8 @@ export const CATEGORY_LABEL: Record<SourceCategory, string> = {
   ticketing: 'Ticket-Systeme',
   social: 'Social & Content',
   analytics: 'Analytics',
+  accounting: 'Buchhaltung',
+  pm: 'Projektmanagement',
 };
 
 export const CATEGORY_ICON: Record<SourceCategory, LucideIcon> = {
@@ -76,6 +82,8 @@ export const CATEGORY_ICON: Record<SourceCategory, LucideIcon> = {
   ticketing: Ticket,
   social: Globe,
   analytics: ChartBar,
+  accounting: Receipt,
+  pm: FolderKanban,
 };
 
 export function findSourceType(code: string | null | undefined): SourceTypeDef | null {

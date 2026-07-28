@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { ExternalLink, PackageSearch } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { useWorkspaceRole } from '@/hooks/useWorkspaceRole';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/intl';
 import type { ChannelJsonld } from '@/api/types/channel/Jsonld';
@@ -40,6 +41,7 @@ type DiscoveredRecord = {
   participants?: DiscoveredParticipant[];
   state?: 'pending' | 'imported' | 'linked' | 'dismissed';
   importedEntityId?: string | null;
+  candidates?: { id: string; label: string }[];
   createdAt?: string;
 };
 
@@ -67,6 +69,8 @@ function DiscoveredRecordCard({
   const [projectIri, setProjectIri] = useState<string | null>(null);
   const [taskIri, setTaskIri] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resolving, setResolving] = useState(false);
+  const { isAdmin } = useWorkspaceRole();
 
   const id = record.id ?? record['@id']?.split('/').pop();
   const pending = record.state === 'pending';
@@ -86,6 +90,28 @@ function DiscoveredRecordCard({
       const status = (err as { response?: { status?: number } })?.response?.status;
       toast.error(status === 409 ? t('discovered.toast_conflict') : t('toast.action_failed'));
       setBusy(false);
+    }
+  }
+
+  async function resolveConflict(action: string, body?: Record<string, unknown>) {
+    if (!id) return;
+    setResolving(true);
+    try {
+      await api.post(`/discovered_external_records/${id}/${action}`, body ?? {});
+      const toastKey =
+        action === 'resolve-link'
+          ? 'linked'
+          : action === 'resolve-create'
+            ? 'imported'
+            : 'dismissed';
+      toast.success(t(`discovered.toast_${toastKey}`));
+      onChanged();
+    } catch (err) {
+      toast.error(
+        ((err as { response?: { data?: { detail?: string } } }).response?.data?.detail) ??
+          t('toast.action_failed'),
+      );
+      setResolving(false);
     }
   }
 
@@ -134,7 +160,66 @@ function DiscoveredRecordCard({
           </div>
         ) : null}
 
-        {pending ? (
+        {record.candidates?.length ? (
+          <div className="space-y-3">
+            <span className="inline-block rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-800">
+              Konflikt — mehrdeutiger Treffer
+            </span>
+            <p className="text-sm text-muted-foreground">
+              Dieser {record.entityType === 'customer' ? 'Kunde' : 'Datensatz'} passt auf mehrere
+              bestehende Einträge. Bitte zuordnen oder neu anlegen.
+            </p>
+            {!isAdmin ? (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Nur Admins können Konflikte auflösen.
+                </p>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={resolving}
+                  onClick={() => resolveConflict('dismiss')}
+                >
+                  {t('discovered.action_dismiss')}
+                </Button>
+              </>
+            ) : (
+              <>
+                {record.candidates.map((candidate) => (
+                  <div key={candidate.id} className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={resolving}
+                      onClick={() =>
+                        resolveConflict('resolve-link', { target: candidate.id })
+                      }
+                    >
+                      Mit «{candidate.label}» verknüpfen
+                    </Button>
+                  </div>
+                ))}
+                <div className="flex gap-2 pt-1">
+                  <Button
+                    size="sm"
+                    disabled={resolving}
+                    onClick={() => resolveConflict('resolve-create')}
+                  >
+                    Neu anlegen
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={resolving}
+                    onClick={() => resolveConflict('dismiss')}
+                  >
+                    {t('discovered.action_dismiss')}
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        ) : pending ? (
           mode === 'import' ? (
             <div className="space-y-2">
               <ProjectCombobox value={projectIri} onChange={setProjectIri} className="max-w-sm" />

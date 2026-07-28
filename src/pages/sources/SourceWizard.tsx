@@ -133,11 +133,40 @@ export function SourceWizard({
       jiraEmail: String(ac.email ?? ''),
       jiraApiToken: '',
       webhookToken: String(ic.webhookToken ?? ''),
+      // Lexoffice / awork sync-scope flags (populated by the useEffect below from entityTypes)
+      customer: '',
+      contact: '',
+      invoice: '',
+      revenue: '',
+      project: '',
     };
   }, [existing]);
   useEffect(() => {
     if (initialCfg) setCfg(initialCfg);
   }, [initialCfg]);
+
+  // On edit, populate scope flags from the channel's entityTypes so checkboxes reflect reality.
+  useEffect(() => {
+    if (!existing) return;
+    const code = existing.adapterCode;
+    const ets = (existing.entityTypes as string[] ?? []);
+    if (code === 'lexoffice') {
+      setCfg((s) => ({
+        ...s,
+        customer: ets.includes('customer') ? '1' : '',
+        contact: ets.includes('contact') ? '1' : '',
+        invoice: ets.includes('invoice') ? '1' : '',
+        revenue: ets.includes('revenue') ? '1' : '',
+      }));
+    } else if (code === 'awork') {
+      setCfg((s) => ({
+        ...s,
+        customer: ets.includes('customer') ? '1' : '',
+        contact: ets.includes('contact') ? '1' : '',
+        project: ets.includes('project') ? '1' : '',
+      }));
+    }
+  }, [existing]);
 
   const setField = (k: string, v: string) => setCfg((s) => ({ ...s, [k]: v }));
 
@@ -196,8 +225,8 @@ export function SourceWizard({
         name: name.trim(),
         adapterCode: def.code,
         address: address.trim() || null,
-        // Zabbix is pull-only (no push-back), same as token-webhooks → inbound only.
-        capabilities: def.auth === 'token' || def.code === 'zabbix' ? ['inbound'] : ['inbound', 'outbound'],
+        // Zabbix, Lexoffice, Awork are pull-only (no push-back), same as token-webhooks → inbound only.
+        capabilities: def.auth === 'token' || def.code === 'zabbix' || def.code === 'lexoffice' || def.code === 'awork' ? ['inbound'] : ['inbound', 'outbound'],
         inboundConfig,
         outboundConfig: {},
         authConfig: {},
@@ -209,6 +238,15 @@ export function SourceWizard({
       // Preload token into form so step 2 shows it
       if (def.auth === 'token' && inboundConfig.token) {
         setField('token', String(inboundConfig.token));
+      }
+      // Seed pull-only scope defaults for lexoffice/awork on create
+      if (def.code === 'lexoffice') {
+        setField('customer', '1');
+        setField('contact', '1');
+      } else if (def.code === 'awork') {
+        setField('customer', '1');
+        setField('contact', '1');
+        setField('project', '1');
       }
       setStep('configure');
     } catch (err) {
@@ -294,6 +332,29 @@ export function SourceWizard({
           body.authConfig = { token: cfg.token };
         }
         body.entityTypes = ['conversation'];
+        body.capabilities = ['inbound'];
+      } else if (def.code === 'lexoffice') {
+        body.inboundConfig = {};
+        if (cfg.apiKey) {
+          body.authConfig = { apiKey: cfg.apiKey };
+        }
+        const scope: string[] = [];
+        if (cfg.customer === '1') scope.push('customer');
+        if (cfg.contact === '1') scope.push('contact');
+        if (cfg.invoice === '1') scope.push('invoice');
+        if (cfg.revenue === '1') scope.push('revenue');
+        body.entityTypes = scope;
+        body.capabilities = ['inbound'];
+      } else if (def.code === 'awork') {
+        body.inboundConfig = {};
+        if (cfg.apiKey) {
+          body.authConfig = { apiKey: cfg.apiKey };
+        }
+        const scope: string[] = [];
+        if (cfg.customer === '1') scope.push('customer');
+        if (cfg.contact === '1') scope.push('contact');
+        if (cfg.project === '1') scope.push('project');
+        body.entityTypes = scope;
         body.capabilities = ['inbound'];
       }
       // OAuth adapters don't need a configure PATCH — the OAuth flow
@@ -389,6 +450,14 @@ export function SourceWizard({
 
           {step === 'configure' && def.code === 'zabbix' ? (
             <ZabbixConfigure cfg={cfg} setField={setField} isEdit={isEdit} />
+          ) : null}
+
+          {step === 'configure' && def.code === 'lexoffice' ? (
+            <LexofficeConfigure cfg={cfg} setField={setField} isEdit={isEdit} />
+          ) : null}
+
+          {step === 'configure' && def.code === 'awork' ? (
+            <AworkConfigure cfg={cfg} setField={setField} isEdit={isEdit} />
           ) : null}
 
           {step === 'configure' && def.auth === 'oauth' ? (
@@ -890,6 +959,127 @@ function JiraConfigure({
           providerHint={t('source_wizard.jira_webhook_hint')}
         />
       ) : null}
+    </>
+  );
+}
+
+function LexofficeConfigure({
+  cfg, setField, isEdit,
+}: { cfg: Record<string, string>; setField: (k: string, v: string) => void; isEdit: boolean }) {
+  const { t } = useTranslation();
+  const isChecked = (key: string, defaultOn: boolean): boolean => {
+    const v = cfg[key];
+    if (v === undefined) return defaultOn;
+    return v === '1';
+  };
+  return (
+    <>
+      <fieldset className="space-y-2 rounded-md border p-3">
+        <legend className="px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">API-Key</legend>
+        <Input
+          type="password"
+          value={cfg.apiKey ?? ''}
+          onChange={(e) => setField('apiKey', e.target.value)}
+          placeholder={isEdit ? t('source_wizard.api_key_edit') : t('source_wizard.api_key_placeholder')}
+          autoComplete="new-password"
+        />
+        <p className="text-xs text-muted-foreground">
+          API-Key aus Lexoffice → Einstellungen → Öffentliche API. Wird verschlüsselt gespeichert.
+        </p>
+      </fieldset>
+      <fieldset className="space-y-2 rounded-md border p-3">
+        <legend className="px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Sync-Umfang</legend>
+        <p className="text-xs text-muted-foreground">
+          Welche Daten aus Lexoffice synchronisiert werden sollen:
+        </p>
+        <div className="space-y-1.5">
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={isChecked('customer', true)}
+              onCheckedChange={(v) => setField('customer', v ? '1' : '')}
+            />
+            Kunden
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={isChecked('contact', true)}
+              onCheckedChange={(v) => setField('contact', v ? '1' : '')}
+            />
+            Ansprechpartner
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={isChecked('invoice', false)}
+              onCheckedChange={(v) => setField('invoice', v ? '1' : '')}
+            />
+            Rechnungen
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={isChecked('revenue', false)}
+              onCheckedChange={(v) => setField('revenue', v ? '1' : '')}
+            />
+            Umsatz
+          </label>
+        </div>
+      </fieldset>
+    </>
+  );
+}
+
+function AworkConfigure({
+  cfg, setField, isEdit,
+}: { cfg: Record<string, string>; setField: (k: string, v: string) => void; isEdit: boolean }) {
+  const { t } = useTranslation();
+  const isChecked = (key: string, defaultOn: boolean): boolean => {
+    const v = cfg[key];
+    if (v === undefined) return defaultOn;
+    return v === '1';
+  };
+  return (
+    <>
+      <fieldset className="space-y-2 rounded-md border p-3">
+        <legend className="px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">API-Key</legend>
+        <Input
+          type="password"
+          value={cfg.apiKey ?? ''}
+          onChange={(e) => setField('apiKey', e.target.value)}
+          placeholder={isEdit ? t('source_wizard.api_key_edit') : t('source_wizard.api_key_placeholder')}
+          autoComplete="new-password"
+        />
+        <p className="text-xs text-muted-foreground">
+          API-Key aus awork → Einstellungen → Integrationen → API. Wird verschlüsselt gespeichert.
+        </p>
+      </fieldset>
+      <fieldset className="space-y-2 rounded-md border p-3">
+        <legend className="px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Sync-Umfang</legend>
+        <p className="text-xs text-muted-foreground">
+          Welche Daten aus awork synchronisiert werden sollen:
+        </p>
+        <div className="space-y-1.5">
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={isChecked('customer', true)}
+              onCheckedChange={(v) => setField('customer', v ? '1' : '')}
+            />
+            Kunden
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={isChecked('contact', true)}
+              onCheckedChange={(v) => setField('contact', v ? '1' : '')}
+            />
+            Ansprechpartner
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={isChecked('project', true)}
+              onCheckedChange={(v) => setField('project', v ? '1' : '')}
+            />
+            Projekte
+          </label>
+        </div>
+      </fieldset>
     </>
   );
 }
