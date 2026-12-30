@@ -363,7 +363,7 @@ export function TimeEntriesListPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem
-                              disabled={!!e.running}
+                              disabled={!!e.running || !!e.isBilled}
                               onClick={() => openEdit(e)}
                             >
                               <Pencil className="size-4" />
@@ -371,11 +371,19 @@ export function TimeEntriesListPage() {
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               variant="destructive"
+                              disabled={!!e.isBilled}
                               onClick={() => removeEntry(e)}
                             >
                               <Trash2 className="size-4" />
                               {translate('time_entries.delete')}
                             </DropdownMenuItem>
+                            {/* Billed entries are frozen server-side (TimeEntryBilledGuardListener);
+                                say why both actions are greyed out. */}
+                            {e.isBilled && (
+                              <p className="max-w-56 px-2 py-1.5 text-xs text-muted-foreground">
+                                {translate('time_entries.billed_readonly')}
+                              </p>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>

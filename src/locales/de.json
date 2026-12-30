@@ -661,6 +661,7 @@
   "time_entries.deleted": "Zeiteintrag gelöscht.",
   "time_entries.delete_failed": "Zeiteintrag konnte nicht gelöscht werden.",
   "time_entries.forbidden": "Dazu fehlt dir die Berechtigung.",
+  "time_entries.billed_readonly": "Abgerechnet: erst den Status „abgerechnet“ zurücksetzen, dann bearbeiten oder löschen.",
   "time_entries.row_actions": "Aktionen",
   "time_entries.form_title_create": "Zeiteintrag anlegen",
   "time_entries.form_title_edit": "Zeiteintrag bearbeiten",
