@@ -661,6 +661,7 @@
   "time_entries.deleted": "Time entry deleted.",
   "time_entries.delete_failed": "Could not delete time entry.",
   "time_entries.forbidden": "You don't have permission to do that.",
+  "time_entries.billed_readonly": "Billed: reset the billed status before editing or deleting.",
   "time_entries.row_actions": "Actions",
   "time_entries.form_title_create": "Add time entry",
   "time_entries.form_title_edit": "Edit time entry",
