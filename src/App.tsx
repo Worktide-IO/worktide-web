@@ -340,7 +340,7 @@ export default function App() {
             },
             {
               name: 'workspace_modules',
-              list: '/module',
+              list: '/modules',
               meta: { label: 'nav.workspace_modules', icon: 'Boxes', category: 'Einstellungen' },
             },
             {
@@ -458,7 +458,7 @@ export default function App() {
               <Route path="/research/missions/:id" element={<ResearchMissionDetailPage />} />
               <Route path="/research/leads" element={<LeadsListPage />} />
               <Route path="/permissions" element={<PermissionsMatrixPage />} />
-              <Route path="/module" element={<ModulesPage />} />
+              <Route path="/modules" element={<ModulesPage />} />
               <Route path="/workflow" element={<WorkflowEditorPage />} />
               <Route path="/ki-kosten" element={<AiCostDashboardPage />} />
               <Route path="/webhooks" element={<PlaceholderPage resource="webhooks" />} />
