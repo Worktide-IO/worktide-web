@@ -30,6 +30,7 @@ import { ImportPage } from '@/pages/imports/ImportPage';
 import { AccessTokensPage } from '@/pages/access-tokens/AccessTokensPage';
 import { DocumentsPage } from '@/pages/documents/DocumentsPage';
 import { PermissionsMatrixPage } from '@/pages/permissions/PermissionsMatrixPage';
+import { ModulesPage } from '@/pages/modules/ModulesPage';
 import { WorkflowEditorPage } from '@/pages/workflow/WorkflowEditorPage';
 import { AiCostDashboardPage } from '@/pages/ai-costs/AiCostDashboardPage';
 import { ConversationDetailPage } from '@/pages/inbox/ConversationDetailPage';
@@ -338,6 +339,11 @@ export default function App() {
               meta: { label: 'nav.discovered_records', icon: 'PackageSearch', category: 'Einstellungen' },
             },
             {
+              name: 'workspace_modules',
+              list: '/module',
+              meta: { label: 'nav.workspace_modules', icon: 'Boxes', category: 'Einstellungen' },
+            },
+            {
               name: 'role_permission_overrides',
               list: '/permissions',
               meta: { label: 'nav.role_permission_overrides', icon: 'Shield', category: 'Einstellungen' },
@@ -452,6 +458,7 @@ export default function App() {
               <Route path="/research/missions/:id" element={<ResearchMissionDetailPage />} />
               <Route path="/research/leads" element={<LeadsListPage />} />
               <Route path="/permissions" element={<PermissionsMatrixPage />} />
+              <Route path="/module" element={<ModulesPage />} />
               <Route path="/workflow" element={<WorkflowEditorPage />} />
               <Route path="/ki-kosten" element={<AiCostDashboardPage />} />
               <Route path="/webhooks" element={<PlaceholderPage resource="webhooks" />} />

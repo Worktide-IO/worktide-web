@@ -96,6 +96,22 @@ const CAP_GROUPS: { label: string; caps: { key: Capability; label: string; hint?
     ],
   },
   {
+    label: 'perm.group_erp',
+    caps: [
+      { key: 'catalog.manage', label: 'perm.cap.catalog_manage' },
+      { key: 'sales_document.create', label: 'perm.cap.sales_document_create' },
+      { key: 'sales_document.post', label: 'perm.cap.sales_document_post', hint: 'perm.hint.sales_document_post' },
+      { key: 'sales_document.cancel', label: 'perm.cap.sales_document_cancel' },
+      { key: 'payment.manage', label: 'perm.cap.payment_manage' },
+      { key: 'accounting.export', label: 'perm.cap.accounting_export' },
+      { key: 'inventory.book', label: 'perm.cap.inventory_book' },
+      { key: 'inventory.adjust', label: 'perm.cap.inventory_adjust' },
+      { key: 'purchasing.create', label: 'perm.cap.purchasing_create' },
+      { key: 'purchasing.approve', label: 'perm.cap.purchasing_approve' },
+      { key: 'commerce.manage', label: 'perm.cap.commerce_manage' },
+    ],
+  },
+  {
     label: 'perm.group_communication',
     caps: [
       { key: 'file.upload', label: 'perm.cap.file_upload' },
