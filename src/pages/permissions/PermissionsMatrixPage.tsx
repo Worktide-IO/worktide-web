@@ -96,6 +96,13 @@ const CAP_GROUPS: { label: string; caps: { key: Capability; label: string; hint?
     ],
   },
   {
+    label: 'perm.group_leads',
+    caps: [
+      { key: 'lead.update', label: 'perm.cap.lead_update', hint: 'perm.hint.lead_update' },
+      { key: 'lead.delete', label: 'action.delete' },
+    ],
+  },
+  {
     label: 'perm.group_communication',
     caps: [
       { key: 'file.upload', label: 'perm.cap.file_upload' },
