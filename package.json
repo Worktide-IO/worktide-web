@@ -67,7 +67,7 @@
     "@kubb/cli": "^4.39.3",
     "@kubb/core": "^4.39.3",
     "@kubb/plugin-oas": "^4.39.3",
-    "@kubb/plugin-ts": "^4.39.3",
+    "@kubb/plugin-ts": "^6.0.15",
     "@kubb/plugin-zod": "^4.39.3",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^7.0.1",
