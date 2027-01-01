@@ -65,7 +65,8 @@ const showDecimal = (v: string | null | undefined, minFrac = 0): string =>
         Number(v),
       );
 
-const HEADER_FIELDS = ['documentDate', 'serviceDate', 'dueDate', 'subject', 'customerReference', 'introText', 'closingText'] as const;
+const HEADER_FIELDS = ['documentDate', 'serviceDate', 'dueDate', 'prepaidAt', 'prepaidVia', 'subject', 'customerReference', 'introText', 'closingText'] as const;
+const DATE_FIELDS: readonly string[] = ['documentDate', 'serviceDate', 'dueDate', 'prepaidAt'];
 const ADDRESS_FIELDS: (keyof Address)[] = ['recipient', 'attention', 'addressLine1', 'addressLine2', 'zip', 'city', 'country'];
 
 /**
@@ -510,7 +511,7 @@ function HeaderCard({
     () => ({
       customer: doc.customer,
       paymentTerm: doc.paymentTerm ?? null,
-      ...Object.fromEntries(HEADER_FIELDS.map((k) => [k, (doc[k] as string | null | undefined)?.slice(0, k.endsWith('Date') ? 10 : undefined) ?? ''])),
+      ...Object.fromEntries(HEADER_FIELDS.map((k) => [k, (doc[k] as string | null | undefined)?.slice(0, DATE_FIELDS.includes(k) ? 10 : undefined) ?? ''])),
     }),
     [doc],
   ) as Record<string, string | null>;
@@ -557,8 +558,9 @@ function HeaderCard({
     const rows: [string, string | null | undefined][] = [
       ['documentDate', formatDate(doc.documentDate)],
       ['serviceDate', doc.serviceDate ? formatDate(doc.serviceDate) : null],
-      ['dueDate', doc.dueDate ? formatDate(doc.dueDate) : null],
-      ['paymentTerm', doc.paymentTermText],
+      ['dueDate', doc.dueDate && !doc.prepaidAt ? formatDate(doc.dueDate) : null],
+      ['prepaidAt', doc.prepaidAt ? [formatDate(doc.prepaidAt), doc.prepaidVia].filter(Boolean).join(' · ') : null],
+      ['paymentTerm', doc.prepaidAt ? null : doc.paymentTermText],
       ['subject', doc.subject],
       ['customerReference', doc.customerReference],
     ];
@@ -622,6 +624,13 @@ function HeaderCard({
               </SelectContent>
             </Select>
           </div>
+          {doc.type === 'invoice' ? (
+            <>
+              {field('prepaidAt', 'date')}
+              {field('prepaidVia')}
+              <p className="text-xs text-muted-foreground sm:col-span-2">{t('sales.prepaid_hint')}</p>
+            </>
+          ) : null}
           {field('subject')}
           {field('customerReference')}
           {(['introText', 'closingText'] as const).map((k) => (

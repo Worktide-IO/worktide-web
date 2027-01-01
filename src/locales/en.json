@@ -3429,5 +3429,8 @@
   "sales.send_queued": "Sending to {{to}}.",
   "sales.send_failed": "Sending failed.",
   "sales.no_send_right": "Only people who may post documents can send them.",
-  "sales.sent_at": "sent {{when}}"
+  "sales.sent_at": "sent {{when}}",
+  "sales.field_prepaidAt": "Paid in advance on",
+  "sales.field_prepaidVia": "Paid in advance via",
+  "sales.prepaid_hint": "Leave empty while the invoice is open: the PDF then carries a QR code for the transfer. With a date it says “Already paid” instead."
 }

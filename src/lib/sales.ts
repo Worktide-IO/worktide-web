@@ -43,6 +43,8 @@ export type SalesDocumentJsonld = HydraItemBaseSchema & {
   documentDate: string;
   serviceDate?: string | null;
   dueDate?: string | null;
+  prepaidAt?: string | null;
+  prepaidVia?: string | null;
   currency: string;
   paymentTerm?: string | null;
   billingAddress?: Address | null;

@@ -3429,5 +3429,8 @@
   "sales.send_queued": "Wird an {{to}} gesendet.",
   "sales.send_failed": "Senden hat nicht geklappt.",
   "sales.no_send_right": "Senden darf nur, wer Belege buchen darf.",
-  "sales.sent_at": "gesendet {{when}}"
+  "sales.sent_at": "gesendet {{when}}",
+  "sales.field_prepaidAt": "Vorab bezahlt am",
+  "sales.field_prepaidVia": "Vorab bezahlt per",
+  "sales.prepaid_hint": "Leer lassen, wenn die Rechnung noch offen ist: Dann steht ein QR-Code für die Überweisung auf dem PDF. Mit Datum steht dort stattdessen „Bereits bezahlt“."
 }
