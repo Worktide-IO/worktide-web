@@ -140,7 +140,8 @@ export function SalesDocumentEditPage() {
 
   const draft = doc.status === 'draft';
   const editable = draft && canCreate;
-  const hasItems = lines.some((l) => l.lineType === 'item');
+  // A reminder without fee has no lines: it demands the invoice's open amount.
+  const hasItems = doc?.type === 'dunning_notice' || lines.some((l) => l.lineType === 'item');
   const iri = doc['@id'] ?? `/v1/business_documents/${id}`;
 
   const run = async (key: string, fn: () => Promise<void>) => {

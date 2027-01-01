@@ -106,6 +106,9 @@ export function DocumentPaymentsCard({
               ? t('payments.credit_open', { amount: formatMoney(-(doc.openMinor ?? 0), doc.currency) })
               : t('payments.still_open', { amount: formatMoney(doc.openMinor ?? 0, doc.currency) })}
         </p>
+        {doc.type === 'invoice' && (doc.dunnedLevel ?? 0) > 0 && doc.dunnedOn ? (
+          <p className="text-destructive">{t('dunning.invoice_dunned', { level: doc.dunnedLevel, date: formatDate(doc.dunnedOn) })}</p>
+        ) : null}
         {allocations.length > 0 ? (
           <ul className="divide-y rounded-md border">
             {allocations.map((a) => (

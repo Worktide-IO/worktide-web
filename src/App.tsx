@@ -80,6 +80,7 @@ import { BillingRunsPage } from '@/pages/billing/BillingRunsPage';
 import { HourlyRatesPage } from '@/pages/billing/HourlyRatesPage';
 import { OpenItemsPage } from '@/pages/payments/OpenItemsPage';
 import { BankTransactionsPage } from '@/pages/payments/BankTransactionsPage';
+import { DunningPage } from '@/pages/payments/DunningPage';
 import { PaymentsPage } from '@/pages/payments/PaymentsPage';
 import { IncomingInvoiceDetailPage } from '@/pages/incomingInvoices/IncomingInvoiceDetailPage';
 import { ProductAttributesPage } from '@/pages/productAttributes/ProductAttributesPage';
@@ -328,6 +329,7 @@ export default function App() {
                   { name: 'open_items', list: '/open-items', meta: { label: 'nav.open_items', icon: 'Wallet' } },
                   { name: 'payments', list: '/payments', meta: { label: 'nav.payments', icon: 'Banknote' } },
                   { name: 'bank_transactions', list: '/bank-transactions', meta: { label: 'nav.bank_transactions', icon: 'Landmark' } },
+                  { name: 'dunning', list: '/dunning', meta: { label: 'nav.dunning', icon: 'MailWarning' } },
                 ],
               },
             },
@@ -504,6 +506,7 @@ export default function App() {
               <Route path="/open-items" element={<OpenItemsPage />} />
               <Route path="/payments" element={<PaymentsPage />} />
               <Route path="/bank-transactions" element={<BankTransactionsPage />} />
+              <Route path="/dunning" element={<DunningPage />} />
               <Route path="/product-attributes" element={<ProductAttributesPage />} />
               <Route path="/services" element={<ServicesListPage />} />
               <Route path="/services/create" element={<ServiceCreatePage />} />

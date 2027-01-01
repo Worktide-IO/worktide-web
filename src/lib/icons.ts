@@ -43,6 +43,7 @@ export const NAV_ICONS = {
   Wallet: Icons.Wallet,
   Banknote: Icons.Banknote,
   Landmark: Icons.Landmark,
+  MailWarning: Icons.MailWarning,
   RefreshCw: Icons.RefreshCw,
   Server: Icons.Server,
   Shield: Icons.Shield,

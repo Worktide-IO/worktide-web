@@ -6,7 +6,7 @@ import type { TaxCategory } from '@/lib/erpSettings';
 import { useWorkspaceRole, type WorkspaceRole } from '@/hooks/useWorkspaceRole';
 
 /** Sales document types in chain order (mirrors BusinessDocument::SALES_TYPES). */
-export const SALES_TYPES = ['quote', 'order', 'delivery_note', 'invoice', 'credit_note', 'cancellation'] as const;
+export const SALES_TYPES = ['quote', 'order', 'delivery_note', 'invoice', 'credit_note', 'cancellation', 'dunning_notice'] as const;
 export type SalesDocumentType = (typeof SALES_TYPES)[number];
 
 /** Types a person creates directly; credit notes and cancellations come from an invoice. */
@@ -74,6 +74,10 @@ export type SalesDocumentJsonld = HydraItemBaseSchema & {
   openMinor?: number | null;
   /** Day the receivable was settled; null while open. */
   settledOn?: string | null;
+  /** Invoices (E4c): highest level of a posted dunning notice, 0 when never dunned. */
+  dunnedLevel?: number;
+  /** Invoices: date of the latest posted dunning notice. */
+  dunnedOn?: string | null;
 };
 
 export type SalesLineJsonld = HydraItemBaseSchema & {
