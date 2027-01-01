@@ -25,6 +25,7 @@ export const NAV_ICONS = {
   Compass: Icons.Compass,
   ConciergeBell: Icons.ConciergeBell,
   Contact: Icons.Contact,
+  FileInput: Icons.FileInput,
   FileText: Icons.FileText,
   FolderKanban: Icons.FolderKanban,
   Gauge: Icons.Gauge,

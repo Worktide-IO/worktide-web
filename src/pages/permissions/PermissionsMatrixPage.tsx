@@ -103,6 +103,8 @@ const CAP_GROUPS: { label: string; caps: { key: Capability; label: string; hint?
       { key: 'sales_document.create', label: 'perm.cap.sales_document_create' },
       { key: 'sales_document.post', label: 'perm.cap.sales_document_post', hint: 'perm.hint.sales_document_post' },
       { key: 'sales_document.cancel', label: 'perm.cap.sales_document_cancel' },
+      { key: 'incoming_invoice.capture', label: 'perm.cap.incoming_invoice_capture' },
+      { key: 'incoming_invoice.approve', label: 'perm.cap.incoming_invoice_approve', hint: 'perm.hint.incoming_invoice_approve' },
       { key: 'payment.manage', label: 'perm.cap.payment_manage' },
       { key: 'accounting.export', label: 'perm.cap.accounting_export' },
       { key: 'inventory.book', label: 'perm.cap.inventory_book' },

@@ -1,7 +1,7 @@
 import { useInvalidate, useOne } from '@refinedev/core';
 import { intlLocale } from '@/lib/intl';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ChevronDown, ChevronUp, Eye, Loader2, Mail, Paperclip, Send, Sparkles } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Eye, FileInput, Loader2, Mail, Paperclip, Send, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -32,6 +32,10 @@ import { topicFor, useLiveResource, useMercureTopic } from '@/lib/mercure';
 import { useConversationPresence } from '@/hooks/useConversationPresence';
 import { api, WORKSPACE_STORAGE_KEY } from '@/lib/api';
 import { aiReply, aiErrorMessage } from '@/lib/ai';
+import { apiErrorText } from '@/lib/erpSettings';
+import { importFromInboundEvent, mayBeEInvoice } from '@/lib/incomingInvoices';
+import { useWorkspaceModules } from '@/lib/modules';
+import { useCapability } from '@/lib/sales';
 import type { Row } from '@/lib/refine';
 import { useKeysetList } from '@/lib/useKeysetList';
 import { cn } from '@/lib/utils';
@@ -313,11 +317,35 @@ function MessageBubble({ bubble }: { bubble: Bubble }) {
 
 function InboundBody({ event }: { event: Row<InboundEventJsonld> }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [expanded, setExpanded] = useState(false);
   const meta = (event as unknown as { sourceMetadata?: Record<string, unknown> }).sourceMetadata ?? {};
   const truncated = meta.bodyTruncated === true;
   const oversized = meta.oversized === true;
-  const attachments = (event.attachments ?? []) as Array<{ filename?: string; sizeBytes?: number; oversized?: boolean }>;
+  const attachments = (event.attachments ?? []) as Array<{ filename?: string; mimeType?: string; sizeBytes?: number; oversized?: boolean }>;
+  const { isEnabled } = useWorkspaceModules();
+  const { allowed: canCapture } = useCapability('incoming_invoice.capture');
+  const [importing, setImporting] = useState(false);
+  const offerImport = isEnabled('einvoice') && canCapture && attachments.some((a) => !a.oversized && mayBeEInvoice(a));
+
+  // Shared mailboxes import by themselves; this covers personal ones and
+  // re-checks a mail (already known invoices are only linked, never doubled).
+  const importEInvoices = async () => {
+    const eventId = event.id ?? event['@id']?.split('/').pop() ?? '';
+    setImporting(true);
+    try {
+      const invoices = await importFromInboundEvent(eventId);
+      if (invoices.length === 0) toast.info(t('incoming.none_in_mail'));
+      else
+        toast.success(t('incoming.from_mail', { count: invoices.length }), {
+          action: { label: t('incoming.open'), onClick: () => navigate(`/incoming-invoices/${invoices[0].id}`) },
+        });
+    } catch (err) {
+      toast.error(apiErrorText(err) ?? t('incoming.import_failed'));
+    } finally {
+      setImporting(false);
+    }
+  };
 
   return (
     <>
@@ -355,6 +383,12 @@ function InboundBody({ event }: { event: Row<InboundEventJsonld> }) {
               {a.filename ?? t('conversation.attachment_fallback')} ({Math.round((a.sizeBytes ?? 0) / 1024)} KB)
             </span>
           ))}
+          {offerImport ? (
+            <Button variant="outline" size="sm" className="h-6 px-2 text-xs" disabled={importing} onClick={() => void importEInvoices()}>
+              {importing ? <Loader2 className="size-3 animate-spin" /> : <FileInput className="size-3" />}
+              {t('incoming.import_from_mail')}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </>

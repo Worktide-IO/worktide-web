@@ -74,6 +74,8 @@ import { ProductCreatePage } from '@/pages/products/ProductCreatePage';
 import { ProductEditPage } from '@/pages/products/ProductEditPage';
 import { SalesDocumentsListPage } from '@/pages/salesDocuments/SalesDocumentsListPage';
 import { SalesDocumentEditPage } from '@/pages/salesDocuments/SalesDocumentEditPage';
+import { IncomingInvoicesListPage } from '@/pages/incomingInvoices/IncomingInvoicesListPage';
+import { IncomingInvoiceDetailPage } from '@/pages/incomingInvoices/IncomingInvoiceDetailPage';
 import { ProductAttributesPage } from '@/pages/productAttributes/ProductAttributesPage';
 import { ServicesListPage } from '@/pages/services/ServicesListPage';
 import { ServiceCreatePage } from '@/pages/services/ServiceCreatePage';
@@ -301,6 +303,12 @@ export default function App() {
               show: '/sales-documents/:id',
               meta: { label: 'nav.sales_documents', icon: 'FileText', category: 'CRM' },
             },
+            {
+              name: 'incoming_invoices',
+              list: '/incoming-invoices',
+              show: '/incoming-invoices/:id',
+              meta: { label: 'nav.incoming_invoices', icon: 'FileInput', category: 'CRM' },
+            },
 
             // Research (sub-items)
             {
@@ -462,6 +470,8 @@ export default function App() {
               <Route path="/produkte/:id" element={<ProductEditPage />} />
               <Route path="/sales-documents" element={<SalesDocumentsListPage />} />
               <Route path="/sales-documents/:id" element={<SalesDocumentEditPage />} />
+              <Route path="/incoming-invoices" element={<IncomingInvoicesListPage />} />
+              <Route path="/incoming-invoices/:id" element={<IncomingInvoiceDetailPage />} />
               <Route path="/product-attributes" element={<ProductAttributesPage />} />
               <Route path="/services" element={<ServicesListPage />} />
               <Route path="/services/create" element={<ServiceCreatePage />} />
