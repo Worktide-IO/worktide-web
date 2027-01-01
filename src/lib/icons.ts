@@ -42,6 +42,7 @@ export const NAV_ICONS = {
   ReceiptText: Icons.ReceiptText,
   Wallet: Icons.Wallet,
   Banknote: Icons.Banknote,
+  Landmark: Icons.Landmark,
   RefreshCw: Icons.RefreshCw,
   Server: Icons.Server,
   Shield: Icons.Shield,

@@ -17,12 +17,15 @@ import { formatDate, intlLocale } from '@/lib/intl';
 import { formatMoney } from '@/lib/money';
 import {
   allocatePayment,
+  bookBankTransaction,
   fetchOpenDocuments,
   isoToday,
   minorToInput,
   parseSignedMinor,
   PAYMENT_METHODS,
   recordPayment,
+  type BankSuggestion,
+  type BankTransaction,
   type Payment,
   type PaymentKind,
   type PaymentMethod,
@@ -37,6 +40,9 @@ type Props = {
   document?: SalesDocumentJsonld | null;
   /** Allocate what is left of an existing payment instead of recording a new one. */
   payment?: Payment | null;
+  /** Book a bank transaction (E4b): amount, date and text come from the bank; the suggestion pre-fills the rest. */
+  transaction?: BankTransaction | null;
+  suggestion?: BankSuggestion | null;
 };
 
 /**
@@ -54,32 +60,40 @@ export function RecordPaymentDialog(props: Props) {
   );
 }
 
-function PaymentForm({ onOpenChange, onDone, document, payment }: Props) {
+function PaymentForm({ onOpenChange, onDone, document, payment, transaction, suggestion }: Props) {
   const { t } = useTranslation();
   const locale = intlLocale();
   const allocateOnly = Boolean(payment);
-  const credit = (document?.openMinor ?? 0) < 0;
+  const fromBank = Boolean(transaction);
+  const credit = (document?.openMinor ?? 0) < 0 || (transaction?.amountMinor ?? 0) < 0;
 
   const [kind, setKind] = useState<PaymentKind>(
     payment ? (payment.method === 'offset' ? 'offset' : payment.amountMinor < 0 ? 'refund' : 'incoming') : credit ? 'refund' : 'incoming',
   );
-  const [customer, setCustomer] = useState<string | null>(payment?.customer ?? document?.customer ?? null);
+  const [customer, setCustomer] = useState<string | null>(
+    payment?.customer ?? document?.customer ?? (suggestion?.customer ? `/v1/customers/${suggestion.customer.id}` : null),
+  );
   const [method, setMethod] = useState<Exclude<PaymentMethod, 'offset'>>('bank_transfer');
-  const [receivedOn, setReceivedOn] = useState(isoToday());
+  const [receivedOn, setReceivedOn] = useState(transaction?.bookingDate ?? isoToday());
   const [amount, setAmount] = useState(
-    payment
+    transaction
+      ? minorToInput(Math.abs(transaction.amountMinor), locale)
+      : payment
       ? minorToInput(Math.abs(payment.unallocatedMinor), locale)
       : document?.openMinor
         ? minorToInput(Math.abs(document.openMinor), locale)
         : '',
   );
-  const [currency, setCurrency] = useState(payment?.currency ?? document?.currency ?? 'EUR');
+  const [currency, setCurrency] = useState(transaction?.currency ?? payment?.currency ?? document?.currency ?? 'EUR');
   const [reference, setReference] = useState(payment ? '' : (document?.number ?? ''));
   const [note, setNote] = useState('');
   const [loaded, setLoaded] = useState<{ customer: string; docs: SalesDocumentJsonld[] } | null>(null);
-  const [alloc, setAlloc] = useState<Record<string, string>>(
-    document?.['@id'] && document.openMinor ? { [document['@id']]: minorToInput(Math.abs(document.openMinor), locale) } : {},
-  );
+  const [alloc, setAlloc] = useState<Record<string, string>>(() => {
+    if (suggestion) {
+      return Object.fromEntries(suggestion.allocations.map((a) => [a.document, minorToInput(Math.abs(a.amountMinor), locale)]));
+    }
+    return document?.['@id'] && document.openMinor ? { [document['@id']]: minorToInput(Math.abs(document.openMinor), locale) } : {};
+  });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -123,7 +137,8 @@ function PaymentForm({ onOpenChange, onDone, document, payment }: Props) {
   const creditSide = -rows.filter((r) => (r.doc.openMinor ?? 0) < 0).reduce((s, r) => s + (r.signed ?? 0), 0);
 
   const blocked = (() => {
-    if (!customer) return t('payments.pick_customer');
+    // From the bank, money without a known payer may be parked unallocated.
+    if (!customer && !(fromBank && rows.length === 0)) return t('payments.pick_customer');
     if (kind !== 'offset' && (signedAmount == null || signedAmount === 0)) return t('payments.amount_missing');
     if (!receivedOn || receivedOn > isoToday()) return t('payments.date_future');
     for (const r of rows) {
@@ -171,7 +186,9 @@ function PaymentForm({ onOpenChange, onDone, document, payment }: Props) {
     setSaving(true);
     const allocations = rows.map((r) => ({ document: r.doc['@id'], amountMinor: r.signed ?? 0 }));
     try {
-      if (payment) {
+      if (transaction) {
+        await bookBankTransaction(transaction.id, { customer, allocations, note: note || null });
+      } else if (payment) {
         await allocatePayment(payment.id, allocations);
       } else {
         await recordPayment({
@@ -185,7 +202,7 @@ function PaymentForm({ onOpenChange, onDone, document, payment }: Props) {
           allocations,
         });
       }
-      toast.success(t(payment ? 'payments.allocated' : 'payments.recorded'));
+      toast.success(t(transaction ? 'bank.booked' : payment ? 'payments.allocated' : 'payments.recorded'));
       onOpenChange(false);
       onDone();
     } catch (err) {
@@ -198,12 +215,28 @@ function PaymentForm({ onOpenChange, onDone, document, payment }: Props) {
   return (
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{t(payment ? 'payments.allocate_title' : 'payments.record_title')}</DialogTitle>
+          <DialogTitle>{t(transaction ? 'bank.book_title' : payment ? 'payments.allocate_title' : 'payments.record_title')}</DialogTitle>
           <DialogDescription>{t(`payments.kind_hint_${kind}`)}</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          {!allocateOnly ? (
+          {transaction ? (
+            <dl className="grid gap-x-4 gap-y-1 rounded-md border bg-muted/40 p-3 text-sm sm:col-span-2 sm:grid-cols-[auto_1fr]">
+              <dt className="text-muted-foreground">{t('bank.col_amount')}</dt>
+              <dd className="font-medium tabular-nums">{formatMoney(transaction.amountMinor, transaction.currency)}</dd>
+              <dt className="text-muted-foreground">{t('bank.col_date')}</dt>
+              <dd>{formatDate(transaction.bookingDate)}</dd>
+              <dt className="text-muted-foreground">{t('bank.col_payer')}</dt>
+              <dd>
+                {transaction.counterpartyName ?? '—'}
+                {transaction.counterpartyIban ? <span className="ml-2 font-mono text-xs text-muted-foreground">{transaction.counterpartyIban}</span> : null}
+              </dd>
+              <dt className="text-muted-foreground">{t('bank.col_text')}</dt>
+              <dd className="break-words">{transaction.remittance ?? transaction.reference ?? '—'}</dd>
+            </dl>
+          ) : null}
+
+          {!allocateOnly && !fromBank ? (
             <div className="space-y-1 sm:col-span-2">
               <Label>{t('payments.kind')}</Label>
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('payments.kind')}>
@@ -239,7 +272,7 @@ function PaymentForm({ onOpenChange, onDone, document, payment }: Props) {
             />
           </div>
 
-          {!allocateOnly && kind !== 'offset' ? (
+          {!allocateOnly && !fromBank && kind !== 'offset' ? (
             <>
               <div className="space-y-1">
                 <Label htmlFor="pay-amount">{t(kind === 'refund' ? 'payments.amount_refund' : 'payments.amount')}</Label>
@@ -277,7 +310,7 @@ function PaymentForm({ onOpenChange, onDone, document, payment }: Props) {
             </>
           ) : null}
 
-          {!allocateOnly ? (
+          {!allocateOnly && !fromBank ? (
             <>
               <div className="space-y-1">
                 <Label htmlFor="pay-date">{t(kind === 'offset' ? 'payments.offset_date' : 'payments.received_on')}</Label>
@@ -302,7 +335,7 @@ function PaymentForm({ onOpenChange, onDone, document, payment }: Props) {
             ) : null}
           </div>
           {!customer ? (
-            <p className="text-sm text-muted-foreground">{t('payments.pick_customer_first')}</p>
+            <p className="text-sm text-muted-foreground">{t(fromBank ? 'bank.no_customer_hint' : 'payments.pick_customer_first')}</p>
           ) : docsLoading ? (
             <Loader2 className="size-4 animate-spin text-muted-foreground" />
           ) : candidates.length === 0 ? (
@@ -349,7 +382,7 @@ function PaymentForm({ onOpenChange, onDone, document, payment }: Props) {
               </TableBody>
             </Table>
           )}
-          {kind !== 'offset' && signedAmount ? (
+          {kind !== 'offset' && signedAmount && (customer || !fromBank) ? (
             <p className="text-sm text-muted-foreground">
               {rest > 0
                 ? t('payments.rest_stays', { amount: formatMoney(rest, currency) })
@@ -377,7 +410,7 @@ function PaymentForm({ onOpenChange, onDone, document, payment }: Props) {
           </Button>
           <Button onClick={submit} disabled={Boolean(blocked) || saving}>
             {saving ? <Loader2 className="size-4 animate-spin" /> : null}
-            {t(payment ? 'payments.allocate' : 'payments.save')}
+            {t(transaction ? 'bank.book' : payment ? 'payments.allocate' : 'payments.save')}
           </Button>
         </DialogFooter>
       </DialogContent>

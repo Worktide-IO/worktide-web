@@ -159,3 +159,76 @@ export function parseSignedMinor(raw: string): number | null {
 export function minorToInput(minor: number, locale: string): string {
   return (minor / 100).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 }
+
+// ---------------------------------------------------------------- bank statements (E4b)
+
+export type BankTransaction = {
+  '@id': string;
+  id: string;
+  statement: string;
+  bookingDate: string;
+  valueDate: string | null;
+  amountMinor: number;
+  currency: string;
+  counterpartyName: string | null;
+  counterpartyIban: string | null;
+  remittance: string | null;
+  reference: string | null;
+  endToEndId: string | null;
+  state: 'open' | 'booked' | 'ignored';
+  paymentDocuments?: { number: string | null; document: string }[];
+  payment?: string | null;
+};
+
+export type BankSuggestion = {
+  confidence: 'high' | 'medium' | 'low';
+  reason: 'reference' | 'customer_amount' | 'customer' | 'amount';
+  customer: { id: string; name: string } | null;
+  allocations: { document: string; number: string | null; type: string; openMinor: number; amountMinor: number }[];
+};
+
+export type BankStatement = {
+  '@id': string;
+  id: string;
+  format: string;
+  accountIban: string | null;
+  fromDate: string | null;
+  toDate: string | null;
+  fileName: string;
+  transactionCount: number;
+  duplicateCount: number;
+  createdAt: string;
+  createdByName: string | null;
+};
+
+export type ImportResult = { created: boolean; imported: number; duplicates: number; statements: Pick<BankStatement, 'id' | 'accountIban' | 'transactionCount'>[] };
+
+export async function importBankStatement(file: File): Promise<ImportResult> {
+  const form = new FormData();
+  form.append('workspace', workspace());
+  form.append('file', file);
+  const r = await api.post<ImportResult>('/bank_statements/import', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+  return r.data;
+}
+
+export async function fetchBankSuggestions(): Promise<{ transaction: BankTransaction; suggestion: BankSuggestion | null }[]> {
+  const r = await api.get<{ items: { transaction: BankTransaction; suggestion: BankSuggestion | null }[] }>('/bank_transaction_suggestions', {
+    params: { workspace: readAuth(WORKSPACE_STORAGE_KEY) },
+  });
+  return r.data.items;
+}
+
+export async function bookBankTransaction(
+  id: string,
+  input: { customer: string | null; allocations: { document: string; amountMinor: number }[]; note?: string | null },
+): Promise<void> {
+  await api.post(`/bank_transactions/${id}/book`, input);
+}
+
+export async function ignoreBankTransaction(id: string, ignored: boolean): Promise<void> {
+  await api.post(`/bank_transactions/${id}/ignore`, { ignored });
+}
+
+export async function deleteBankStatement(id: string): Promise<void> {
+  await api.delete(`/bank_statements/${id}`);
+}
