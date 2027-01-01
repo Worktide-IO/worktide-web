@@ -25,6 +25,9 @@ type Props = {
   placeholder?: string;
   className?: string;
   disabled?: boolean;
+  /** Only partners marked as supplier (purchasing). */
+  vendorsOnly?: boolean;
+  'aria-label'?: string;
 };
 
 const PAGE_SIZE = 25;
@@ -36,7 +39,7 @@ const PAGE_SIZE = 25;
  * selected customer is fetched by IRI so its name shows even when it isn't in
  * the current result page.
  */
-export function CustomerCombobox({ value, onChange, placeholder, className, disabled }: Props) {
+export function CustomerCombobox({ value, onChange, placeholder, className, disabled, vendorsOnly, 'aria-label': ariaLabel }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -49,7 +52,10 @@ export function CustomerCombobox({ value, onChange, placeholder, className, disa
 
   const { result } = useList<Row<CustomerJsonld>>({
     resource: 'customers',
-    filters: debounced ? [{ field: 'name', operator: 'contains', value: debounced }] : [],
+    filters: [
+      ...(debounced ? [{ field: 'name', operator: 'contains' as const, value: debounced }] : []),
+      ...(vendorsOnly ? [{ field: 'isVendor', operator: 'eq' as const, value: 'true' }] : []),
+    ],
     pagination: { currentPage: 1, pageSize: PAGE_SIZE },
     sorters: [{ field: 'name', order: 'asc' }],
     queryOptions: { enabled: open },
@@ -80,6 +86,7 @@ export function CustomerCombobox({ value, onChange, placeholder, className, disa
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-label={ariaLabel}
           disabled={disabled}
           className={cn('w-full justify-start gap-2 font-normal', className)}
         >
@@ -110,14 +117,16 @@ export function CustomerCombobox({ value, onChange, placeholder, className, disa
           <CommandInput placeholder={t('combobox.search_customer')} value={query} onValueChange={setQuery} />
           <CommandList>
             <CommandEmpty>{t('combobox.no_customer')}</CommandEmpty>
-            <CommandGroup heading="— Intern (kein Kunde)">
-              <CommandItem value="__none__" onSelect={() => pick(null)} className="gap-2">
-                <span className="flex-1 truncate text-muted-foreground">{t('combobox.internal_option')}</span>
-                {!value ? <Check className="size-3.5" /> : null}
-              </CommandItem>
-            </CommandGroup>
+            {vendorsOnly ? null : (
+              <CommandGroup heading="— Intern (kein Kunde)">
+                <CommandItem value="__none__" onSelect={() => pick(null)} className="gap-2">
+                  <span className="flex-1 truncate text-muted-foreground">{t('combobox.internal_option')}</span>
+                  {!value ? <Check className="size-3.5" /> : null}
+                </CommandItem>
+              </CommandGroup>
+            )}
             {options.length > 0 ? (
-              <CommandGroup heading="Kunden">
+              <CommandGroup heading={vendorsOnly ? t('purchasing.suppliers_heading') : 'Kunden'}>
                 {options.map((c) => {
                   const iri = c['@id'] ?? '';
                   return (

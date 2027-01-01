@@ -43,6 +43,10 @@ export type ProductJsonld = HydraItemBaseSchema & {
   /** Total stock; with stockTracked the sum of the warehouse levels (E5b). */
   stockQty?: string | null;
   stockTracked?: boolean;
+  /** Mindestbestand for the reorder proposal (E6); null = never proposed. */
+  reorderPoint?: string | null;
+  /** Usual order quantity; null = fill up to the reorder point. */
+  reorderQuantity?: string | null;
 };
 
 export type ProductVersionJsonld = HydraItemBaseSchema & {
