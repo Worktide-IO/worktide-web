@@ -41,6 +41,7 @@ export const NAV_ICONS = {
   RefreshCw: Icons.RefreshCw,
   Server: Icons.Server,
   Shield: Icons.Shield,
+  SlidersHorizontal: Icons.SlidersHorizontal,
   Sparkles: Icons.Sparkles,
   Target: Icons.Target,
   Upload: Icons.Upload,

@@ -99,6 +99,7 @@ const CAP_GROUPS: { label: string; caps: { key: Capability; label: string; hint?
     label: 'perm.group_erp',
     caps: [
       { key: 'catalog.manage', label: 'perm.cap.catalog_manage' },
+      { key: 'catalog.manage_attributes', label: 'perm.cap.catalog_manage_attributes', hint: 'perm.hint.catalog_manage_attributes' },
       { key: 'sales_document.create', label: 'perm.cap.sales_document_create' },
       { key: 'sales_document.post', label: 'perm.cap.sales_document_post', hint: 'perm.hint.sales_document_post' },
       { key: 'sales_document.cancel', label: 'perm.cap.sales_document_cancel' },

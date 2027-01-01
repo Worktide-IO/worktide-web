@@ -91,7 +91,7 @@ export type PaymentTermJsonld = HydraItemBaseSchema & {
   position: number;
 };
 
-function useWorkspaceList<T extends HydraItemBaseSchema>(resource: string, enabled: boolean) {
+export function useWorkspaceList<T extends HydraItemBaseSchema>(resource: string, enabled: boolean) {
   const invalidate = useInvalidate();
   const wsId = readAuth(WORKSPACE_STORAGE_KEY);
   const { result, query } = useList<Row<T>>({

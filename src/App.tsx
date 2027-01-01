@@ -72,6 +72,7 @@ import { SocialPostEditPage } from '@/pages/social/SocialPostEditPage';
 import { ProductsListPage } from '@/pages/products/ProductsListPage';
 import { ProductCreatePage } from '@/pages/products/ProductCreatePage';
 import { ProductEditPage } from '@/pages/products/ProductEditPage';
+import { ProductAttributesPage } from '@/pages/productAttributes/ProductAttributesPage';
 import { ServicesListPage } from '@/pages/services/ServicesListPage';
 import { ServiceCreatePage } from '@/pages/services/ServiceCreatePage';
 import { ServiceEditPage } from '@/pages/services/ServiceEditPage';
@@ -285,6 +286,7 @@ export default function App() {
                 category: 'CRM',
                 subItems: [
                   { name: 'products', list: '/produkte', meta: { label: 'nav.products', icon: 'Boxes' } },
+                  { name: 'product_attributes', list: '/product-attributes', meta: { label: 'nav.product_attributes', icon: 'SlidersHorizontal' } },
                   { name: 'services', list: '/services', meta: { label: 'nav.services', icon: 'ConciergeBell' } },
                   { name: 'service_subscriptions', list: '/subscriptions', meta: { label: 'nav.service_subscriptions', icon: 'Receipt' } },
                 ],
@@ -449,6 +451,7 @@ export default function App() {
               <Route path="/produkte" element={<ProductsListPage />} />
               <Route path="/produkte/create" element={<ProductCreatePage />} />
               <Route path="/produkte/:id" element={<ProductEditPage />} />
+              <Route path="/product-attributes" element={<ProductAttributesPage />} />
               <Route path="/services" element={<ServicesListPage />} />
               <Route path="/services/create" element={<ServiceCreatePage />} />
               <Route path="/services/:id" element={<ServiceEditPage />} />
