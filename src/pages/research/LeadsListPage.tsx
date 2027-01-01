@@ -5,11 +5,7 @@ import { useState } from 'react';
 
 import { useLiveResource } from '@/lib/mercure';
 import type { Row } from '@/lib/refine';
-import {
-  LEAD_STAGE_LABEL,
-  LEAD_STAGES,
-  type LeadJsonld,
-} from '@/lib/research';
+import { useLeadStages, type LeadJsonld } from '@/lib/research';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -32,6 +28,7 @@ export function LeadsListPage() {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] = useState('all');
+  const { stages } = useLeadStages();
 
   const { tableQuery, setFilters, setCurrentPage } = useTable<Row<LeadJsonld>>({
     resource: 'leads',
@@ -99,9 +96,9 @@ export function LeadsListPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t('lead_list.all_stages')}</SelectItem>
-                {LEAD_STAGES.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {t(LEAD_STAGE_LABEL[s])}
+                {stages.map((s) => (
+                  <SelectItem key={s['@id']} value={s['@id']}>
+                    {s.name}
                   </SelectItem>
                 ))}
               </SelectContent>

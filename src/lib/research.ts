@@ -1,5 +1,8 @@
 import type { HydraItemBaseSchema } from '@/api/types/HydraItemBaseSchema.ts';
+import { useList } from '@refinedev/core';
+
 import { api, readAuth, WORKSPACE_STORAGE_KEY } from '@/lib/api';
+import type { Row } from '@/lib/refine';
 
 /**
  * Client for the research/acquisition agent (backend Phase 1–3).
@@ -29,7 +32,11 @@ export type ResearchMissionStatus =
   | 'failed'
   | 'archived';
 
-export type LeadStage =
+/**
+ * Stage values from before stages became configurable per workspace. Only old
+ * stage_change activities still carry them in their payload.
+ */
+export type LegacyLeadStage =
   | 'discovered'
   | 'qualified'
   | 'contacted'
@@ -37,6 +44,20 @@ export type LeadStage =
   | 'won'
   | 'lost'
   | 'on_hold';
+
+export type LeadStageOutcome = 'progress' | 'won' | 'lost' | 'parked';
+
+/** One step of the workspace's acquisition pipeline (configurable per workspace). */
+export type LeadPipelineStageJsonld = HydraItemBaseSchema & {
+  id?: string;
+  name: string;
+  description?: string | null;
+  criterion?: string | null;
+  color: string;
+  position: number;
+  outcome: LeadStageOutcome;
+  default?: boolean;
+};
 
 export type LeadSource =
   | 'web_search'
@@ -100,7 +121,9 @@ export type LeadJsonld = HydraItemBaseSchema & {
   sourceUrl?: string | null;
   fitScore?: number | null;
   scoreReason?: string | null;
-  stage: LeadStage;
+  /** IRI of the lead's LeadPipelineStage. */
+  stage: string;
+  stageEnteredAt?: string | null;
   convertedCustomer?: string | null;
   assignedTo?: string | null;
   notes?: string | null;
@@ -181,7 +204,8 @@ export const MISSION_STATUS_VARIANT: Record<ResearchMissionStatus, 'default' | '
   archived: 'outline',
 };
 
-export const LEAD_STAGE_LABEL: Record<LeadStage, string> = {
+/** Labels for {@link LegacyLeadStage} values in old stage_change payloads. */
+export const LEGACY_LEAD_STAGE_LABEL: Record<LegacyLeadStage, string> = {
   discovered: 'lead.stage.discovered',
   qualified: 'lead.stage.qualified',
   contacted: 'lead.stage.contacted',
@@ -190,17 +214,6 @@ export const LEAD_STAGE_LABEL: Record<LeadStage, string> = {
   lost: 'lead.stage.lost',
   on_hold: 'lead.stage.on_hold',
 };
-
-/** Stages in pipeline order — for the stage <Select> and board-ish ordering. */
-export const LEAD_STAGES: LeadStage[] = [
-  'discovered',
-  'qualified',
-  'contacted',
-  'engaged',
-  'won',
-  'lost',
-  'on_hold',
-];
 
 export const LEAD_SOURCE_LABEL: Record<LeadSource, string> = {
   web_search: 'lead.source.web_search',
@@ -241,11 +254,11 @@ export const researchMission = {
 };
 
 export const leadActions = {
-  /** Move a lead to a new pipeline stage (writes a stage_change activity). */
-  setStage: (id: string, stage: LeadStage): Promise<unknown> =>
+  /** Move a lead to a new pipeline stage (IRI or uuid; writes a stage_change activity). */
+  setStage: (id: string, stage: string): Promise<unknown> =>
     api.post(`/leads/${id}/stage`, { stage }).then((r) => r.data),
 
-  /** Convert a lead into a Customer (sets convertedCustomer, stage → won). */
+  /** Convert a lead into a Customer (sets convertedCustomer, stage → the workspace's won stage). */
   convert: (id: string): Promise<unknown> =>
     api.post(`/leads/${id}/convert`).then((r) => r.data),
 };
@@ -268,3 +281,17 @@ export const leadActivities = {
       .then((r) => r.data);
   },
 };
+
+/**
+ * The current workspace's pipeline stages in order. Stages are workspace
+ * configuration, so the list is small and fetched unpaginated.
+ */
+export function useLeadStages(): { stages: Row<LeadPipelineStageJsonld>[]; isLoading: boolean } {
+  const { result, query } = useList<Row<LeadPipelineStageJsonld>>({
+    resource: 'lead_pipeline_stages',
+    sorters: [{ field: 'position', order: 'asc' }],
+    pagination: { mode: 'off' },
+  });
+
+  return { stages: result?.data ?? [], isLoading: query.isLoading };
+}

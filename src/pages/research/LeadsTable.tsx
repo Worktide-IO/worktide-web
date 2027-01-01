@@ -8,11 +8,9 @@ import type { Row } from '@/lib/refine';
 import { LeadActivityDialog } from './LeadActivityDialog';
 import {
   LEAD_SOURCE_LABEL,
-  LEAD_STAGE_LABEL,
-  LEAD_STAGES,
   leadActions,
+  useLeadStages,
   type LeadJsonld,
-  type LeadStage,
 } from '@/lib/research';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -48,8 +46,9 @@ export function LeadsTable({
   const { t } = useTranslation();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [timelineLead, setTimelineLead] = useState<Row<LeadJsonld> | null>(null);
+  const { stages } = useLeadStages();
 
-  const changeStage = async (lead: Row<LeadJsonld>, stage: LeadStage) => {
+  const changeStage = async (lead: Row<LeadJsonld>, stage: string) => {
     if (!lead.id || stage === lead.stage) return;
     setBusyId(lead.id);
     try {
@@ -142,16 +141,17 @@ export function LeadsTable({
               <TableCell>
                 <Select
                   value={lead.stage}
-                  onValueChange={(v) => void changeStage(lead, v as LeadStage)}
+                  onValueChange={(v) => void changeStage(lead, v)}
                   disabled={busyId === lead.id || converted}
                 >
                   <SelectTrigger className="h-8 w-40">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {LEAD_STAGES.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {t(LEAD_STAGE_LABEL[s])}
+                    {stages.map((s) => (
+                      <SelectItem key={s['@id']} value={s['@id']}>
+                        <span className="size-2 rounded-full" style={{ backgroundColor: s.color }} aria-hidden />
+                        {s.name}
                       </SelectItem>
                     ))}
                   </SelectContent>

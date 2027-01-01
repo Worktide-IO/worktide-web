@@ -18,11 +18,11 @@ import { aiErrorMessage } from '@/lib/ai';
 import type { Row } from '@/lib/refine';
 import {
   LEAD_ACTIVITY_LABEL,
-  LEAD_STAGE_LABEL,
+  LEGACY_LEAD_STAGE_LABEL,
   leadActivities,
   type LeadActivityJsonld,
   type LeadJsonld,
-  type LeadStage,
+  type LegacyLeadStage,
 } from '@/lib/research';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -155,17 +155,20 @@ function summarize(a: Row<LeadActivityJsonld>, t: (key: string, opts?: Record<st
   const p = (a.payload ?? {}) as Record<string, unknown>;
   switch (a.type) {
     case 'stage_change': {
-      const fromKey = LEAD_STAGE_LABEL[String(p.from) as LeadStage];
-      const from = fromKey ? t(fromKey) : String(p.from ?? '?');
-      const toKey = LEAD_STAGE_LABEL[String(p.to) as LeadStage];
-      const to = toKey ? t(toKey) : String(p.to ?? '?');
-      return `${from} → ${to}`;
+      // New payloads carry the stage NAME; old ones a legacy enum value.
+      const label = (v: unknown): string => {
+        const key = LEGACY_LEAD_STAGE_LABEL[String(v) as LegacyLeadStage];
+        return key ? t(key) : String(v ?? '?');
+      };
+      return `${label(p.from)} → ${label(p.to)}`;
     }
     case 'discovered':
       return typeof p.provider === 'string' && p.provider !== '' ? t('lead_activity.found_via', { provider: p.provider }) : t('lead_activity.found');
     case 'note':
-      return String(p.note ?? a.outcome ?? '');
+      return String(p.note ?? p.summary ?? a.outcome ?? '');
     default:
+      // "Kontakt dokumentieren" stores what was discussed as payload.summary.
+      if (typeof p.summary === 'string') return p.summary;
       return a.outcome ?? (typeof p.note === 'string' ? p.note : '');
   }
 }
