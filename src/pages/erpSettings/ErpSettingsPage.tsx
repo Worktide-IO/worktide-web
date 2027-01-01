@@ -33,6 +33,7 @@ import {
 } from '@/lib/erpSettings';
 import { intlLocale } from '@/lib/intl';
 import { useWorkspaceModules } from '@/lib/modules';
+import { CompanyProfileCard } from '@/pages/erpSettings/CompanyProfileCard';
 import type { Row } from '@/lib/refine';
 
 const MERGE_PATCH = { headers: { 'Content-Type': 'application/merge-patch+json' } };
@@ -74,6 +75,7 @@ export function ErpSettingsPage() {
         </Card>
       ) : (
         <>
+          <CompanyProfileCard canEdit={isAdmin} />
           <NumberRangesCard canEdit={isAdmin} />
           {salesOn ? <TaxCodesCard canEdit={isAdmin} /> : null}
           <PaymentTermsCard canEdit={isAdmin} />
@@ -128,7 +130,7 @@ function NumberRangesCard({ canEdit }: { canEdit: boolean }) {
                       variant="ghost"
                       size="icon"
                       disabled={!canEdit}
-                      title={canEdit ? t('action.edit') : t('module.admin_only')}
+                      title={canEdit ? t('action.edit') : t('erp_settings.admin_only')}
                       aria-label={t('action.edit')}
                       onClick={() => setEditing(r)}
                     >
@@ -292,7 +294,7 @@ function TaxCodesCard({ canEdit }: { canEdit: boolean }) {
           size="sm"
           variant="outline"
           disabled={!canEdit}
-          title={canEdit ? undefined : t('module.admin_only')}
+          title={canEdit ? undefined : t('erp_settings.admin_only')}
           onClick={() => setEditing('new')}
         >
           <Plus className="size-4" />
@@ -341,7 +343,7 @@ function TaxCodesCard({ canEdit }: { canEdit: boolean }) {
                             disabled={!canEdit || busy !== null}
                             onCheckedChange={(v) => void toggleActive(r, v)}
                             aria-label={t('erp_settings.col_active')}
-                            title={canEdit ? undefined : t('module.admin_only')}
+                            title={canEdit ? undefined : t('erp_settings.admin_only')}
                           />
                         </TableCell>
                         <TableCell>
@@ -349,7 +351,7 @@ function TaxCodesCard({ canEdit }: { canEdit: boolean }) {
                             variant="ghost"
                             size="icon"
                             disabled={!canEdit}
-                            title={canEdit ? t('action.edit') : t('module.admin_only')}
+                            title={canEdit ? t('action.edit') : t('erp_settings.admin_only')}
                             aria-label={t('action.edit')}
                             onClick={() => setEditing(r)}
                           >
@@ -549,7 +551,7 @@ function PaymentTermsCard({ canEdit }: { canEdit: boolean }) {
           size="sm"
           variant="outline"
           disabled={!canEdit}
-          title={canEdit ? undefined : t('module.admin_only')}
+          title={canEdit ? undefined : t('erp_settings.admin_only')}
           onClick={() => setEditing('new')}
         >
           <Plus className="size-4" />
@@ -583,7 +585,7 @@ function PaymentTermsCard({ canEdit }: { canEdit: boolean }) {
                       disabled={!canEdit || busy !== null}
                       onCheckedChange={(v) => void toggleActive(r, v)}
                       aria-label={t('erp_settings.col_active')}
-                      title={canEdit ? undefined : t('module.admin_only')}
+                      title={canEdit ? undefined : t('erp_settings.admin_only')}
                     />
                   </TableCell>
                   <TableCell>
@@ -591,7 +593,7 @@ function PaymentTermsCard({ canEdit }: { canEdit: boolean }) {
                       variant="ghost"
                       size="icon"
                       disabled={!canEdit}
-                      title={canEdit ? t('action.edit') : t('module.admin_only')}
+                      title={canEdit ? t('action.edit') : t('erp_settings.admin_only')}
                       aria-label={t('action.edit')}
                       onClick={() => setEditing(r)}
                     >

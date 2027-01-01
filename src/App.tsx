@@ -72,6 +72,8 @@ import { SocialPostEditPage } from '@/pages/social/SocialPostEditPage';
 import { ProductsListPage } from '@/pages/products/ProductsListPage';
 import { ProductCreatePage } from '@/pages/products/ProductCreatePage';
 import { ProductEditPage } from '@/pages/products/ProductEditPage';
+import { SalesDocumentsListPage } from '@/pages/salesDocuments/SalesDocumentsListPage';
+import { SalesDocumentEditPage } from '@/pages/salesDocuments/SalesDocumentEditPage';
 import { ProductAttributesPage } from '@/pages/productAttributes/ProductAttributesPage';
 import { ServicesListPage } from '@/pages/services/ServicesListPage';
 import { ServiceCreatePage } from '@/pages/services/ServiceCreatePage';
@@ -293,6 +295,13 @@ export default function App() {
               },
             },
 
+            {
+              name: 'business_documents',
+              list: '/sales-documents',
+              show: '/sales-documents/:id',
+              meta: { label: 'nav.sales_documents', icon: 'FileText', category: 'CRM' },
+            },
+
             // Research (sub-items)
             {
               name: '_research',
@@ -451,6 +460,8 @@ export default function App() {
               <Route path="/produkte" element={<ProductsListPage />} />
               <Route path="/produkte/create" element={<ProductCreatePage />} />
               <Route path="/produkte/:id" element={<ProductEditPage />} />
+              <Route path="/sales-documents" element={<SalesDocumentsListPage />} />
+              <Route path="/sales-documents/:id" element={<SalesDocumentEditPage />} />
               <Route path="/product-attributes" element={<ProductAttributesPage />} />
               <Route path="/services" element={<ServicesListPage />} />
               <Route path="/services/create" element={<ServiceCreatePage />} />
