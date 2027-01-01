@@ -3433,5 +3433,9 @@
   "sales.field_prepaidAt": "Vorab bezahlt am",
   "sales.field_prepaidVia": "Vorab bezahlt per",
   "sales.prepaid_hint": "Leer lassen, wenn die Rechnung noch offen ist: Dann steht ein QR-Code für die Überweisung auf dem PDF. Mit Datum steht dort stattdessen „Bereits bezahlt“.",
-  "contact_portal.feat_sales_documents": "Belege"
+  "contact_portal.feat_sales_documents": "Belege",
+  "customer_form.field_leitweg_id": "Leitweg-ID",
+  "customer_form.leitweg_id_hint": "Nur für öffentliche Auftraggeber: E-Rechnungen gehen dann mit dieser Leitweg-ID und zusätzlich als XRechnung-XML hinaus.",
+  "sales.xrechnung": "XRechnung",
+  "sales.xrechnung_hint": "E-Rechnung als XML herunterladen – dieselbe Datei steckt im PDF."
 }

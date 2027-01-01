@@ -64,6 +64,8 @@ export type SalesDocumentJsonld = HydraItemBaseSchema & {
   contentHash?: string | null;
   cancelledAt?: string | null;
   sentAt?: string | null;
+  /** Set once the XRechnung is archived (e-invoice module). */
+  einvoiceChecksum?: string | null;
 };
 
 export type SalesLineJsonld = HydraItemBaseSchema & {

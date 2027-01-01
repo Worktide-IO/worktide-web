@@ -1,6 +1,6 @@
 import { useList } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Ban, BookCheck, FileDown, FileText, Loader2, Mail, Package, Plus, Trash2, Type } from 'lucide-react';
+import { ArrowLeft, Ban, BookCheck, FileCode, FileDown, FileText, Loader2, Mail, Package, Plus, Trash2, Type } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -215,6 +215,19 @@ export function SalesDocumentEditPage() {
       }
     });
 
+  const downloadXRechnung = () =>
+    run('xrechnung', async () => {
+      const r = await api.get<Blob>(`/business_documents/${id}/xrechnung`, { responseType: 'blob' });
+      const url = URL.createObjectURL(r.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${doc.number}.xml`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
   const postReason = postLoading ? '' : !canPost ? t('sales.no_post_right') : !hasItems ? t('sales.post_needs_items') : undefined;
   const sendReason = postLoading ? '' : !canPost ? t('sales.no_send_right') : undefined;
   const cancelReason = cancelLoading
@@ -255,6 +268,12 @@ export function SalesDocumentEditPage() {
             {busy === 'pdf' ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
             {draft ? t('sales.pdf_preview') : t('sales.pdf')}
           </Button>
+          {doc.einvoiceChecksum ? (
+            <Button variant="outline" disabled={busy !== null} title={t('sales.xrechnung_hint')} onClick={() => void downloadXRechnung()}>
+              {busy === 'xrechnung' ? <Loader2 className="size-4 animate-spin" /> : <FileCode className="size-4" />}
+              {t('sales.xrechnung')}
+            </Button>
+          ) : null}
           {!draft ? (
             <Button
               variant="outline"

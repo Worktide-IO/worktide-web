@@ -57,6 +57,7 @@ type CustomerFormValues = Row<CustomerJsonld> & {
   isVendor?: boolean | null;
   supplierNumber?: string | null;
   taxNumber?: string | null;
+  leitwegId?: string | null;
   defaultCurrency?: string | null;
   paymentTerm?: string | null;
   supplierPaymentTerm?: string | null;
@@ -134,7 +135,7 @@ export function CustomerForm(props: Props) {
     <form
       onSubmit={handleSubmit((values) => {
         const v = { ...values };
-        for (const key of ['customerNumber', 'supplierNumber', 'taxNumber', 'vatId'] as const) {
+        for (const key of ['customerNumber', 'supplierNumber', 'taxNumber', 'vatId', 'leitwegId'] as const) {
           if (typeof v[key] === 'string' && v[key].trim() === '') {
             v[key] = null;
           }
@@ -146,6 +147,7 @@ export function CustomerForm(props: Props) {
           v.name = [ln, fn].filter(Boolean).join(', ') || fn || ln;
           v.legalName = null;
           v.vatId = null;
+          v.leitwegId = null;
         } else {
           v.firstName = null;
           v.lastName = null;
@@ -258,6 +260,14 @@ export function CustomerForm(props: Props) {
                   />
                   <Field id="legalName" error={fieldError('legalName')} label={t('customer_form.field_legal_name')} {...register('legalName')} />
                   <Field id="vatId" error={fieldError('vatId')} label={t('customer_form.field_vat_id')} {...register('vatId')} />
+                  <Field
+                    id="leitwegId"
+                    error={fieldError('leitwegId')}
+                    label={t('customer_form.field_leitweg_id')}
+                    placeholder="991-01234-44"
+                    title={t('customer_form.leitweg_id_hint')}
+                    {...register('leitwegId')}
+                  />
                 </>
               ) : (
                 <div className="grid grid-cols-2 gap-4">
