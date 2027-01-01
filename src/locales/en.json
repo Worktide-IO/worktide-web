@@ -3432,5 +3432,6 @@
   "sales.sent_at": "sent {{when}}",
   "sales.field_prepaidAt": "Paid in advance on",
   "sales.field_prepaidVia": "Paid in advance via",
-  "sales.prepaid_hint": "Leave empty while the invoice is open: the PDF then carries a QR code for the transfer. With a date it says “Already paid” instead."
+  "sales.prepaid_hint": "Leave empty while the invoice is open: the PDF then carries a QR code for the transfer. With a date it says “Already paid” instead.",
+  "contact_portal.feat_sales_documents": "Sales documents"
 }

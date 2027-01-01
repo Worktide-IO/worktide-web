@@ -17,6 +17,7 @@ const FEATURES: { key: string; label: string }[] = [
   { key: 'monitoring', label: 'contact_portal.feat_monitoring' },
   { key: 'agreements', label: 'contact_portal.feat_agreements' },
   { key: 'invoices', label: 'contact_portal.feat_invoices' },
+  { key: 'sales_documents', label: 'contact_portal.feat_sales_documents' },
   { key: 'ideas', label: 'contact_portal.feat_ideas' },
   { key: 'proposals', label: 'contact_portal.feat_proposals' },
   { key: 'social', label: 'contact_portal.feat_social' },

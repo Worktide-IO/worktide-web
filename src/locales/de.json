@@ -3432,5 +3432,6 @@
   "sales.sent_at": "gesendet {{when}}",
   "sales.field_prepaidAt": "Vorab bezahlt am",
   "sales.field_prepaidVia": "Vorab bezahlt per",
-  "sales.prepaid_hint": "Leer lassen, wenn die Rechnung noch offen ist: Dann steht ein QR-Code für die Überweisung auf dem PDF. Mit Datum steht dort stattdessen „Bereits bezahlt“."
+  "sales.prepaid_hint": "Leer lassen, wenn die Rechnung noch offen ist: Dann steht ein QR-Code für die Überweisung auf dem PDF. Mit Datum steht dort stattdessen „Bereits bezahlt“.",
+  "contact_portal.feat_sales_documents": "Belege"
 }
