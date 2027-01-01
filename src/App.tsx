@@ -86,6 +86,8 @@ import { PaymentsPage } from '@/pages/payments/PaymentsPage';
 import { IncomingInvoiceDetailPage } from '@/pages/incomingInvoices/IncomingInvoiceDetailPage';
 import { ProductAttributesPage } from '@/pages/productAttributes/ProductAttributesPage';
 import { PriceListsPage } from '@/pages/priceLists/PriceListsPage';
+import { StocktakePage } from '@/pages/stocktakes/StocktakePage';
+import { StocktakesPage } from '@/pages/stocktakes/StocktakesPage';
 import { StockPage } from '@/pages/stock/StockPage';
 import { ServicesListPage } from '@/pages/services/ServicesListPage';
 import { ServiceCreatePage } from '@/pages/services/ServiceCreatePage';
@@ -303,6 +305,7 @@ export default function App() {
                   { name: 'product_attributes', list: '/product-attributes', meta: { label: 'nav.product_attributes', icon: 'SlidersHorizontal' } },
                   { name: 'price_lists', list: '/price-lists', meta: { label: 'nav.price_lists', icon: 'Tags' } },
                   { name: 'stock', list: '/stock', meta: { label: 'nav.stock', icon: 'Warehouse' } },
+                  { name: 'stocktakes', list: '/stocktakes', meta: { label: 'nav.stocktakes', icon: 'ClipboardList' } },
                   { name: 'services', list: '/services', meta: { label: 'nav.services', icon: 'ConciergeBell' } },
                   { name: 'service_subscriptions', list: '/subscriptions', meta: { label: 'nav.service_subscriptions', icon: 'Receipt' } },
                 ],
@@ -517,6 +520,8 @@ export default function App() {
               <Route path="/product-attributes" element={<ProductAttributesPage />} />
               <Route path="/price-lists" element={<PriceListsPage />} />
               <Route path="/stock" element={<StockPage />} />
+              <Route path="/stocktakes" element={<StocktakesPage />} />
+              <Route path="/stocktakes/:id" element={<StocktakePage />} />
               <Route path="/services" element={<ServicesListPage />} />
               <Route path="/services/create" element={<ServiceCreatePage />} />
               <Route path="/services/:id" element={<ServiceEditPage />} />

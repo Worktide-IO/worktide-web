@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ArrowLeftRight, Loader2, PackageMinus, PackagePlus, Pencil, Plus, Search, Undo2, Warehouse as WarehouseIcon } from 'lucide-react';
+import { ArrowLeftRight, ClipboardList, Loader2, PackageMinus, PackagePlus, Pencil, Plus, Search, Undo2, Warehouse as WarehouseIcon } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -120,6 +120,12 @@ export function StockPage() {
               </Button>
             );
           })}
+          <Button variant="outline" asChild>
+            <Link to="/stocktakes">
+              <ClipboardList className="size-4" />
+              {t('stock.to_stocktakes')}
+            </Link>
+          </Button>
           {warehouses !== null && shown.length < 2 && canBook ? <p className="w-full text-right text-xs text-muted-foreground">{t('stock.transfer_needs_two')}</p> : null}
         </div>
       </div>
