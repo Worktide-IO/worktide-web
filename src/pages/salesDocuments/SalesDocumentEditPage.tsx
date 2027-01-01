@@ -1,6 +1,6 @@
 import { useList } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Ban, BookCheck, FileText, Loader2, Package, Plus, Trash2, Type } from 'lucide-react';
+import { ArrowLeft, Ban, BookCheck, FileDown, FileText, Loader2, Package, Plus, Trash2, Type } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -86,9 +86,11 @@ export function SalesDocumentEditPage() {
   const [confirm, setConfirm] = useState<'post' | 'cancel' | 'delete' | null>(null);
   const { rows: taxCodes } = useTaxCodes(true);
   const { rows: paymentTerms } = usePaymentTerms(true);
-  const { allowed: canCreate } = useCapability('sales_document.create');
-  const { allowed: canPost } = useCapability('sales_document.post');
-  const { allowed: canCancel } = useCapability('sales_document.cancel');
+  const { allowed: canCreate, isLoading: createLoading } = useCapability('sales_document.create');
+  const { allowed: canPost, isLoading: postLoading } = useCapability('sales_document.post');
+  const { allowed: canCancel, isLoading: cancelLoading } = useCapability('sales_document.cancel');
+  // While the rights load, buttons wait disabled without claiming a missing right.
+  const noCreate = createLoading ? undefined : t('sales.no_create_right');
 
   const load = useCallback(() => {
     Promise.all([
@@ -97,7 +99,8 @@ export function SalesDocumentEditPage() {
         params: { document: `/v1/business_documents/${id}`, 'order[position]': 'asc', itemsPerPage: 500 },
       }),
       api.get<{ member: Doc[] }>('/business_documents', { params: { source: `/v1/business_documents/${id}` } }),
-      fetchTaxSuggestions(id),
+      // Without a company profile there are no suggestions (422) — the document still opens.
+      fetchTaxSuggestions(id).catch(() => null),
     ])
       .then(([d, l, f, s]) => {
         setDoc(d.data);
@@ -191,8 +194,28 @@ export function SalesDocumentEditPage() {
       load();
     });
 
-  const postReason = !canPost ? t('sales.no_post_right') : !hasItems ? t('sales.post_needs_items') : undefined;
-  const cancelReason = !canCancel
+  const openPdf = () =>
+    run('pdf', async () => {
+      // Open the tab synchronously (popup blockers), fill it once the PDF is there.
+      const tab = window.open('', '_blank');
+      try {
+        const r = await api.get<Blob>(`/business_documents/${id}/pdf`, { responseType: 'blob' });
+        const url = URL.createObjectURL(r.data);
+        if (tab) tab.location.href = url;
+        else window.location.href = url;
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      } catch (err) {
+        tab?.close();
+        const blob = (err as { response?: { data?: Blob } })?.response?.data;
+        const detail = blob instanceof Blob ? ((JSON.parse(await blob.text()) as { detail?: string }).detail ?? null) : null;
+        throw detail ? { response: { data: { detail } } } : err;
+      }
+    });
+
+  const postReason = postLoading ? '' : !canPost ? t('sales.no_post_right') : !hasItems ? t('sales.post_needs_items') : undefined;
+  const cancelReason = cancelLoading
+    ? ''
+    : !canCancel
     ? t('sales.no_cancel_right')
     : doc.type === 'cancellation'
       ? t('sales.cancellation_final')
@@ -218,18 +241,27 @@ export function SalesDocumentEditPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            disabled={busy !== null}
+            title={draft ? t('sales.pdf_preview_hint') : undefined}
+            onClick={() => void openPdf()}
+          >
+            {busy === 'pdf' ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
+            {draft ? t('sales.pdf_preview') : t('sales.pdf')}
+          </Button>
           {draft ? (
             <>
               <Button
                 variant="outline"
                 disabled={!canCreate || busy !== null}
-                title={canCreate ? undefined : t('sales.no_create_right')}
+                title={canCreate ? undefined : noCreate}
                 onClick={() => setConfirm('delete')}
               >
                 <Trash2 className="size-4" />
                 {t('action.delete')}
               </Button>
-              <Button disabled={Boolean(postReason) || busy !== null} title={postReason} onClick={() => setConfirm('post')}>
+              <Button disabled={postReason !== undefined || busy !== null} title={postReason || undefined} onClick={() => setConfirm('post')}>
                 {busy === 'post' ? <Loader2 className="size-4 animate-spin" /> : <BookCheck className="size-4" />}
                 {t('sales.post')}
               </Button>
@@ -243,7 +275,7 @@ export function SalesDocumentEditPage() {
                     <Button
                       variant="outline"
                       disabled={!canCreate || busy !== null}
-                      title={canCreate ? undefined : t('sales.no_create_right')}
+                      title={canCreate ? undefined : noCreate}
                     >
                       {busy === 'convert' ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
                       {t('sales.convert')}
@@ -260,8 +292,8 @@ export function SalesDocumentEditPage() {
               ) : null}
               <Button
                 variant="outline"
-                disabled={Boolean(cancelReason) || busy !== null}
-                title={cancelReason}
+                disabled={cancelReason !== undefined || busy !== null}
+                title={cancelReason || undefined}
                 onClick={() => setConfirm('cancel')}
               >
                 {busy === 'cancel' ? <Loader2 className="size-4 animate-spin" /> : <Ban className="size-4" />}

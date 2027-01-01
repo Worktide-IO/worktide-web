@@ -3410,5 +3410,8 @@
   "sales.confirm_delete_title": "Delete draft?",
   "sales.confirm_delete_text": "The draft and its lines are deleted.",
   "sales.confirm_delete_button": "Delete",
-  "sales.cancelled_by": "cancelled by {{doc}}"
+  "sales.cancelled_by": "cancelled by {{doc}}",
+  "sales.pdf": "PDF",
+  "sales.pdf_preview": "Preview",
+  "sales.pdf_preview_hint": "PDF with a “Draft” watermark; the final PDF is created on posting."
 }

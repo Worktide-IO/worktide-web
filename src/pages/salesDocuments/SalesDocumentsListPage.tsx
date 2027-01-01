@@ -43,7 +43,7 @@ export function SalesDocumentsListPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { isEnabled, isLoading: modulesLoading } = useWorkspaceModules();
-  const { allowed: canCreate } = useCapability('sales_document.create');
+  const { allowed: canCreate, isLoading: rightsLoading } = useCapability('sales_document.create');
   const [type, setType] = useState<SalesDocumentType | 'all'>('all');
   const [status, setStatus] = useState<SalesDocumentStatus | 'all'>('all');
   const [number, setNumber] = useState('');
@@ -97,7 +97,7 @@ export function SalesDocumentsListPage() {
         <Button
           onClick={() => setCreating(true)}
           disabled={!canCreate}
-          title={canCreate ? undefined : t('sales.no_create_right')}
+          title={canCreate || rightsLoading ? undefined : t('sales.no_create_right')}
         >
           <Plus className="size-4" />
           {t('sales.new')}

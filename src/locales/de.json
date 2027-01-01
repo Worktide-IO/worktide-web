@@ -3410,5 +3410,8 @@
   "sales.confirm_delete_title": "Entwurf löschen?",
   "sales.confirm_delete_text": "Der Entwurf und seine Positionen werden gelöscht.",
   "sales.confirm_delete_button": "Löschen",
-  "sales.cancelled_by": "storniert durch {{doc}}"
+  "sales.cancelled_by": "storniert durch {{doc}}",
+  "sales.pdf": "PDF",
+  "sales.pdf_preview": "Vorschau",
+  "sales.pdf_preview_hint": "PDF mit Wasserzeichen „Entwurf“; das endgültige PDF entsteht beim Buchen."
 }
