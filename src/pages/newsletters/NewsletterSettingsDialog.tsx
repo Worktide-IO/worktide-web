@@ -1,6 +1,6 @@
 import { useOne, useUpdate } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import type { WorkspaceJsonld } from '@/api/types/workspace/Jsonld';
@@ -42,16 +42,19 @@ export function NewsletterSettingsDialog({ open, onOpenChange }: { open: boolean
   const [doubleOptIn, setDoubleOptIn] = useState(false);
   const [senderName, setSenderName] = useState('');
   const [replyTo, setReplyTo] = useState('');
+  const [lastSyncedOpen, setLastSyncedOpen] = useState<boolean | null>(null);
+  const [lastSyncedWorkspace, setLastSyncedWorkspace] = useState<typeof workspace | null>(null);
 
   // Seed from saved settings once the workspace loads / dialog opens.
-  useEffect(() => {
+  if (open !== lastSyncedOpen || workspace !== lastSyncedWorkspace) {
+    setLastSyncedOpen(open);
+    setLastSyncedWorkspace(workspace);
     if (open) {
       setDoubleOptIn(settings.newsletter?.doubleOptIn === true);
       setSenderName(settings.newsletter?.senderName ?? '');
       setReplyTo(settings.newsletter?.replyTo ?? '');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, workspace]);
+  }
 
   const save = () => {
     if (!wsId) return;

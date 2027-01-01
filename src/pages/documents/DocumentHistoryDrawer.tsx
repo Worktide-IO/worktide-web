@@ -195,15 +195,18 @@ function RevisionRowItem({
 function BodyPreview({ body, format }: { body: string | null | undefined; format: string }) {
   if (!body) return <p className="text-xs italic text-muted-foreground">— leer —</p>;
   if (format === 'richtext') {
+    let flat: string | null = null;
     try {
       const blocks = JSON.parse(body);
       // Render a flattened text preview — blocks → text content.
-      const flat = flattenBlocks(blocks);
+      flat = flattenBlocks(blocks);
+    } catch {
+      // fall through to raw display
+    }
+    if (flat !== null) {
       return (
         <div className="whitespace-pre-wrap text-sm leading-relaxed">{flat}</div>
       );
-    } catch {
-      // fall through to raw display
     }
   }
   return <pre className="overflow-x-auto whitespace-pre-wrap text-xs">{body}</pre>;

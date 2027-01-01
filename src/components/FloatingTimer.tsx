@@ -44,26 +44,28 @@ import {
  */
 export function FloatingTimer() {
   const { timer, start, stop, cancel } = useActiveTimer();
-  useTick();
+  const now = useTick();
 
   if (timer) {
-    return <RunningPill timer={timer} onStop={stop} onCancel={cancel} />;
+    return <RunningPill timer={timer} now={now} onStop={stop} onCancel={cancel} />;
   }
   return <IdleButton onStart={start} />;
 }
 
 function RunningPill({
   timer,
+  now,
   onStop,
   onCancel,
 }: {
   timer: ActiveTimerSnapshot;
+  now: number;
   onStop: () => Promise<void>;
   onCancel: () => Promise<void>;
 }) {
   const { t } = useTranslation();
   const started = new Date(timer.startedAt).getTime();
-  const seconds = Math.max(0, Math.round((Date.now() - started) / 1000));
+  const seconds = Math.max(0, Math.round((now - started) / 1000));
 
   // Resolve project name from cache without re-fetching.
   const { result: projects } = useList<Row<ProjectJsonld>>({
@@ -160,7 +162,7 @@ function IdleButton({
       setProjectId(null);
       setTaskId(null);
       setDescription('');
-    } catch (err) {
+    } catch {
       toast.error(translate('toast.operation_failed'));
     } finally {
       setSubmitting(false);

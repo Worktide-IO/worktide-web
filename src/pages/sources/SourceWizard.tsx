@@ -1,7 +1,7 @@
 import { useInvalidate, useOne } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle2, Copy, Link2, Loader2, RotateCw, Save, XCircle } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import type { ChannelJsonld } from '@/api/types/channel/Jsonld';
@@ -83,14 +83,14 @@ export function SourceWizard({
     id: existingChannelId ?? '',
     queryOptions: { enabled: Boolean(existingChannelId) },
   });
-  useEffect(() => {
-    if (existing) {
-      setName(existing.name ?? '');
-      setAddress(existing.address ?? '');
-      const ex = existing as unknown as { isShared?: boolean; ownerUser?: string | null };
-      setVisibility({ isShared: ex.isShared ?? true, ownerUser: ex.ownerUser ?? null });
-    }
-  }, [existing]);
+  const [syncedExisting, setSyncedExisting] = useState<typeof existing | null>(null);
+  if (existing && syncedExisting !== existing) {
+    setSyncedExisting(existing);
+    setName(existing.name ?? '');
+    setAddress(existing.address ?? '');
+    const ex = existing as unknown as { isShared?: boolean; ownerUser?: string | null };
+    setVisibility({ isShared: ex.isShared ?? true, ownerUser: ex.ownerUser ?? null });
+  }
 
   // Step-2 adapter-config fields. Shapes diverge per type — we hold
   // a single flexible record and the step-2 renderer picks fields.
@@ -100,6 +100,8 @@ export function SourceWizard({
     const ic = (existing.inboundConfig ?? {}) as Record<string, unknown>;
     const oc = (existing.outboundConfig ?? {}) as Record<string, unknown>;
     const ac = (existing.authConfig ?? {}) as Record<string, unknown>;
+    const code = existing.adapterCode;
+    const ets = (existing.entityTypes as string[] ?? []);
     return {
       imapHost: String(ic.host ?? ''),
       imapPort: String(ic.port ?? '993'),
@@ -133,40 +135,21 @@ export function SourceWizard({
       jiraEmail: String(ac.email ?? ''),
       jiraApiToken: '',
       webhookToken: String(ic.webhookToken ?? ''),
-      // Lexoffice / awork sync-scope flags (populated by the useEffect below from entityTypes)
-      customer: '',
-      contact: '',
-      invoice: '',
-      revenue: '',
-      project: '',
+      // Lexoffice / awork sync-scope flags (derived from entityTypes)
+      customer: code === 'lexoffice' || code === 'awork' ? (ets.includes('customer') ? '1' : '') : '',
+      contact: code === 'lexoffice' || code === 'awork' ? (ets.includes('contact') ? '1' : '') : '',
+      invoice: code === 'lexoffice' ? (ets.includes('invoice') ? '1' : '') : '',
+      revenue: code === 'lexoffice' ? (ets.includes('revenue') ? '1' : '') : '',
+      project: code === 'awork' ? (ets.includes('project') ? '1' : '') : '',
     };
   }, [existing]);
-  useEffect(() => {
-    if (initialCfg) setCfg(initialCfg);
-  }, [initialCfg]);
+  const [syncedCfgFrom, setSyncedCfgFrom] = useState<typeof initialCfg>(null);
+  if (initialCfg && syncedCfgFrom !== initialCfg) {
+    setSyncedCfgFrom(initialCfg);
+    setCfg(initialCfg);
+  }
 
-  // On edit, populate scope flags from the channel's entityTypes so checkboxes reflect reality.
-  useEffect(() => {
-    if (!existing) return;
-    const code = existing.adapterCode;
-    const ets = (existing.entityTypes as string[] ?? []);
-    if (code === 'lexoffice') {
-      setCfg((s) => ({
-        ...s,
-        customer: ets.includes('customer') ? '1' : '',
-        contact: ets.includes('contact') ? '1' : '',
-        invoice: ets.includes('invoice') ? '1' : '',
-        revenue: ets.includes('revenue') ? '1' : '',
-      }));
-    } else if (code === 'awork') {
-      setCfg((s) => ({
-        ...s,
-        customer: ets.includes('customer') ? '1' : '',
-        contact: ets.includes('contact') ? '1' : '',
-        project: ets.includes('project') ? '1' : '',
-      }));
-    }
-  }, [existing]);
+
 
   const setField = (k: string, v: string) => setCfg((s) => ({ ...s, [k]: v }));
 

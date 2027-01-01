@@ -45,6 +45,7 @@ export function useWatch(target: WatchableTarget, targetId: string | null | unde
   }, [target, targetId]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount/param change; the setState calls run after the awaited request
     void refresh();
   }, [refresh]);
 

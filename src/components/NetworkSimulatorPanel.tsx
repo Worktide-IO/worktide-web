@@ -50,11 +50,12 @@ export function NetworkSimulatorPanel(): React.JSX.Element | null {
 
   useEffect(() => subscribeSimulator(setMode), []);
 
+  if (mode === 'off' && secondsLeft !== 0) {
+    setSecondsLeft(0);
+  }
+
   useEffect(() => {
-    if (mode === 'off') {
-      setSecondsLeft(0);
-      return;
-    }
+    if (mode === 'off') return;
     const tick = () => {
       const { expiresAt } = readSimulatorState();
       const remaining = Math.max(0, expiresAt - Date.now());

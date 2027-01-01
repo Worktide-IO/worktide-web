@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import type { EntitySyncJsonld } from '@/api/types/entitySync/Jsonld';
 import { api } from '@/lib/api';
 import type { Row } from '@/lib/refine';
+import { EntitySyncScopeContext, type EntitySyncScopeValue } from './entitySyncScopeContext';
 
 /**
  * Batched external-sync lookup for a set of entities.
@@ -15,15 +16,6 @@ import type { Row } from '@/lib/refine';
  * whole workspace `entity_syncs` table per surface (which `pagination:off` turns
  * into a page-by-page crawl — dozens of round-trips on a big workspace).
  */
-type EntitySyncScopeValue = {
-  byKey: Record<string, Row<EntitySyncJsonld>[]>;
-};
-
-const EntitySyncScopeContext = createContext<EntitySyncScopeValue | null>(null);
-
-export function useEntitySyncScope(): EntitySyncScopeValue | null {
-  return useContext(EntitySyncScopeContext);
-}
 
 export function EntitySyncScopeProvider({
   entityType = 'task',

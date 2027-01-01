@@ -42,7 +42,10 @@ export function NewsletterTemplatesDialog({ open, onOpenChange }: { open: boolea
   }, []);
 
   useEffect(() => {
-    if (open) load();
+    if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-open loading indicator
+      load();
+    }
   }, [open, load]);
 
   const idOf = (t: Template) => t.id ?? t['@id']?.split('/').pop() ?? '';

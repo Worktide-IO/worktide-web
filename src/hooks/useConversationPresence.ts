@@ -38,6 +38,12 @@ export function useConversationPresence(conversationId: string | undefined): Pre
   const { data: identity } = useGetIdentity<Identity>();
   const selfId = identity?.id;
   const [viewers, setViewers] = useState<Record<string, PresentViewer>>({});
+  const [viewersFor, setViewersFor] = useState<string | undefined>(undefined);
+
+  if (conversationId !== viewersFor) {
+    setViewersFor(conversationId);
+    setViewers({});
+  }
 
   const topic = conversationId ? `worktide:conversation:${conversationId}:presence` : null;
 
@@ -61,10 +67,7 @@ export function useConversationPresence(conversationId: string | undefined): Pre
     };
   }, [conversationId, announce]);
 
-  // Reset when switching conversations.
-  useEffect(() => {
-    setViewers({});
-  }, [conversationId]);
+
 
   useMercureTopic<PresenceFrame>(topic, {
     onMessage: ({ data }) => {

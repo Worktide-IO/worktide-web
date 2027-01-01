@@ -49,6 +49,8 @@ export function DashboardPage() {
     const def = WIDGET_REGISTRY[key];
     if (!def) return;
     const newWidget: DashboardWidget = {
+      // Click handler, not render: the id must stay unique across reloads of a saved layout.
+      // eslint-disable-next-line react-hooks/purity
       instanceId: `${key}-${Date.now()}`,
       key,
       x: 0,

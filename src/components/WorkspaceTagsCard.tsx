@@ -1,7 +1,7 @@
 import { useInvalidate, useList } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Pencil, Plus, Tags, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import type { TagJsonld, TagJsonldScopeEnum } from '@/api/types/tag/Jsonld';
@@ -256,16 +256,18 @@ function TagDialog(props: DialogProps) {
   );
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (isEdit && props.tag) {
-      setName(props.tag.name ?? '');
-      setColor(props.tag.color ?? SWATCHES[7]);
-      setScope(props.tag.scope ?? 'any');
+  const [syncedFrom, setSyncedFrom] = useState<Row<TagJsonld> | null>(initial);
+  if (initial !== syncedFrom) {
+    setSyncedFrom(initial);
+    if (initial) {
+      setName(initial.name ?? '');
+      setColor(initial.color ?? SWATCHES[7]);
+      setScope(initial.scope ?? 'any');
       setTranslations(
-        (props.tag as unknown as { translations?: TranslationsMap }).translations ?? {},
+        (initial as unknown as { translations?: TranslationsMap }).translations ?? {},
       );
     }
-  }, [isEdit, props]);
+  }
 
   const submit = async () => {
     const trimmed = name.trim();

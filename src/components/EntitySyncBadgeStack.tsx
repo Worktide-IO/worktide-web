@@ -7,7 +7,7 @@ import type { Row } from '@/lib/refine';
 import { cn } from '@/lib/utils';
 
 import { EntitySyncBadge } from './EntitySyncBadge';
-import { useEntitySyncScope } from './EntitySyncScope';
+import { useEntitySyncScope } from './entitySyncScopeContext';
 import { Skeleton } from '@/components/ui/skeleton';
 
 /**

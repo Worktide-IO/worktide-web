@@ -3,7 +3,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import i18next from 'i18next';
 
 import { Button } from '@/components/ui/button';
-import { openFeedback } from '@/components/feedback/FeedbackWidget';
+import { openFeedback } from '@/lib/feedbackEvents';
 
 /**
  * Catches render-time exceptions from any child route so a bug in a

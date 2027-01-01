@@ -1,4 +1,4 @@
-import { useBranding } from '@/providers/BrandingProvider';
+import { useBranding } from '@/providers/brandingContext';
 
 /**
  * Legal footer with Impressum / Datenschutz links. Each link renders only when

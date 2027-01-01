@@ -95,6 +95,7 @@ export function NewsletterIssuesDialog({
 
   useEffect(() => {
     if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-open loading indicator
       load();
       loadTemplates();
     }

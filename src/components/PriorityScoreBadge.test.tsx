@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-import { PriorityScoreBadge, scoreEntryFromTask } from './PriorityScoreBadge';
+import { PriorityScoreBadge } from './PriorityScoreBadge';
+import { scoreEntryFromTask } from '@/lib/priorityScore';
 
 describe('scoreEntryFromTask', () => {
   it('returns undefined for null task', () => {

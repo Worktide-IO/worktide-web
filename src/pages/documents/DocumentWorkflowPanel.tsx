@@ -71,8 +71,6 @@ export function DocumentWorkflowPanel({
   documentId,
   state,
   reviewers,
-  submittedBy: _submittedBy,
-  publishedBy: _publishedBy,
 }: Props) {
   const { t } = useTranslation();
   const { data: identity } = useGetIdentity<{ id?: string }>();
@@ -150,8 +148,8 @@ function SubmitForReviewButton({
       toast.success(t('toast.submitted'));
       setOpen(false);
       void invalidate({ resource: 'documents', invalidates: ['detail', 'list'], id: documentId });
-    } catch (e: any) {
-      toast.error(e?.response?.data?.detail ?? t('toast.could_not_submit'));
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { detail?: string } } } | null | undefined)?.response?.data?.detail ?? t('toast.could_not_submit'));
     } finally {
       setBusy(false);
     }
@@ -233,8 +231,8 @@ function ReviewActions({ documentId }: { documentId: string }) {
       toast.success(t('toast.approved'));
       void invalidate({ resource: 'documents', invalidates: ['detail', 'list'], id: documentId });
       void qc.invalidateQueries({ queryKey: ['document-backlinks', documentId] });
-    } catch (e: any) {
-      toast.error(e?.response?.data?.detail ?? t('toast.approval_failed'));
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { detail?: string } } } | null | undefined)?.response?.data?.detail ?? t('toast.approval_failed'));
     } finally {
       setBusy(false);
     }
@@ -252,8 +250,8 @@ function ReviewActions({ documentId }: { documentId: string }) {
       setRejecting(false);
       setNote('');
       void invalidate({ resource: 'documents', invalidates: ['detail', 'list'], id: documentId });
-    } catch (e: any) {
-      toast.error(e?.response?.data?.detail ?? t('toast.request_failed'));
+    } catch (e: unknown) {
+      toast.error((e as { response?: { data?: { detail?: string } } } | null | undefined)?.response?.data?.detail ?? t('toast.request_failed'));
     } finally {
       setBusy(false);
     }

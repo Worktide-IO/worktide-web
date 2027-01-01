@@ -2,7 +2,7 @@ import { useInvalidate, useList } from '@refinedev/core';
 import { intlLocale } from '@/lib/intl';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Link2, Loader2, Mailbox, Pencil, Plus, Power, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import type { ChannelJsonld } from '@/api/types/channel/Jsonld';
@@ -328,11 +328,15 @@ function ChannelDialog(props: DialogProps) {
 
   // Inbound webhook (email_webhook): the URL token is the credential;
   // an optional signing secret adds HMAC verification.
-  const [webhookToken, setWebhookToken] = useState(String(ic.token ?? ''));
+  const [webhookToken, setWebhookToken] = useState(() => {
+    const token = String(ic.token ?? '');
+    return isEdit && initial && adapterCode === 'email_webhook' && token === '' ? genToken() : token;
+  });
   const [signingSecret, setSigningSecret] = useState('');
 
   const [inboundEnabled, setInboundEnabled] = useState(true);
   const [outboundEnabled, setOutboundEnabled] = useState(true);
+  const [capsSource, setCapsSource] = useState<Row<ChannelJsonld> | null>(null);
 
   // Auto-reply (per-mailbox receipt acknowledgement). Saved via its own,
   // more permissive endpoint (POST-less PUT /channels/{id}/auto-reply) so a
@@ -348,20 +352,14 @@ function ChannelDialog(props: DialogProps) {
   });
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (isEdit && initial) {
-      const caps = (initial.capabilities ?? []) as string[];
-      setInboundEnabled(caps.includes('inbound'));
-      setOutboundEnabled(caps.includes('outbound'));
-    }
-  }, [isEdit, initial]);
+  if (isEdit && initial && initial !== capsSource) {
+    setCapsSource(initial);
+    const caps = (initial.capabilities ?? []) as string[];
+    setInboundEnabled(caps.includes('inbound'));
+    setOutboundEnabled(caps.includes('outbound'));
+  }
 
-  // Show a real ingest URL immediately when configuring a webhook channel.
-  useEffect(() => {
-    if (adapterCode === 'email_webhook' && webhookToken === '') {
-      setWebhookToken(genToken());
-    }
-  }, [adapterCode, webhookToken]);
+
 
   const submit = async () => {
     if (!name.trim()) {
@@ -469,7 +467,13 @@ function ChannelDialog(props: DialogProps) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ch-adapter">{t('ws_channels.field_type')}</Label>
-              <Select value={adapterCode} onValueChange={setAdapterCode}>
+              <Select
+                value={adapterCode}
+                onValueChange={(v) => {
+                  setAdapterCode(v);
+                  if (v === 'email_webhook' && webhookToken === '') setWebhookToken(genToken());
+                }}
+              >
                 <SelectTrigger id="ch-adapter">
                   <SelectValue />
                 </SelectTrigger>

@@ -35,7 +35,7 @@ type Identity = { id?: string };
 export function ActiveTimerWidget() {
   const { t } = useTranslation();
   const { timer, start, stop, isLoading } = useActiveTimer();
-  useTick();
+  const now = useTick();
   const { data: identity } = useGetIdentity<Identity>();
   const userIri = identity?.id ? `/v1/users/${identity.id}` : null;
 
@@ -87,7 +87,7 @@ export function ActiveTimerWidget() {
   }
 
   const elapsedSeconds = timer
-    ? Math.max(0, Math.round((Date.now() - new Date(timer.startedAt).getTime()) / 1000))
+    ? Math.max(0, Math.round((now - new Date(timer.startedAt).getTime()) / 1000))
     : 0;
 
   return (

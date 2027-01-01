@@ -445,6 +445,8 @@ const SwitchRow = ({ control, name, label, hint }: SwitchRowProps) => (
  */
 function ProjectTypeIcon({ name }: { name?: string | null }) {
   const Icon = name ? resolveNavIcon(name) : FolderKanban;
+  // resolveNavIcon returns one of the module-level lucide icon components, not a new one per render.
+  // eslint-disable-next-line react-hooks/static-components
   return <Icon className="size-3.5 text-muted-foreground" />;
 }
 

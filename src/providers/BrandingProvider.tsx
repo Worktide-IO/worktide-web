@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { DemoBanner } from '@/components/DemoBanner';
 import {
@@ -7,8 +7,7 @@ import {
   readCachedBranding,
   type Branding,
 } from '@/lib/branding';
-
-const BrandingContext = createContext<Branding>(readCachedBranding());
+import { BrandingContext } from '@/providers/brandingContext';
 
 /**
  * Provides white-label branding app-wide. Seeds from the localStorage cache
@@ -41,9 +40,4 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       {children}
     </BrandingContext.Provider>
   );
-}
-
-/** Access the current branding (logo, name, colors, legal links). */
-export function useBranding(): Branding {
-  return useContext(BrandingContext);
 }

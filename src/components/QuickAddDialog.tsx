@@ -63,12 +63,10 @@ export function QuickAddDialog() {
   const [mode, setMode] = useState<Mode>('task');
   const [title, setTitle] = useState('');
   const [projectId, setProjectId] = useState<string>('none');
-  const [taskStatusId, setTaskStatusId] = useState<string>('');
 
   // project mode
   const [projectKey, setProjectKey] = useState('');
   const [projectKeyTouched, setProjectKeyTouched] = useState(false);
-  const [projectStatusId, setProjectStatusId] = useState<string>('');
   const [projectCustomer, setProjectCustomer] = useState<string>('none');
 
   const titleRef = useRef<HTMLInputElement | null>(null);
@@ -108,48 +106,47 @@ export function QuickAddDialog() {
   });
 
   // Defaults for the picked-first-time selects.
-  useEffect(() => {
-    if (taskStatusId) return;
-    const rows = taskStatuses?.data ?? [];
-    if (rows.length === 0) return;
-    const def = rows.find((s) => (s as { default?: boolean }).default ?? s.isDefault) ?? rows[0];
-    if (def['@id']) setTaskStatusId(def['@id']);
-  }, [taskStatuses, taskStatusId]);
+  const taskStatusRows = taskStatuses?.data ?? [];
+  const taskStatusId =
+    (taskStatusRows.find((s) => (s as { default?: boolean }).default ?? s.isDefault) ??
+      taskStatusRows[0])?.['@id'] ?? '';
 
-  useEffect(() => {
-    if (projectStatusId) return;
-    const rows = projectStatuses?.data ?? [];
-    if (rows.length === 0) return;
-    if (rows[0]['@id']) setProjectStatusId(rows[0]['@id']);
-  }, [projectStatuses, projectStatusId]);
+  const projectStatusId = projectStatuses?.data?.[0]?.['@id'] ?? '';
 
-  // Focus + reset on open/close.
+  const projectKeyValue =
+    mode === 'project' && !projectKeyTouched
+      ? title
+          .toUpperCase()
+          .replace(/[^A-Z0-9 ]/g, '')
+          .split(' ')
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w.slice(0, 4))
+          .join('')
+          .slice(0, 8)
+      : projectKey;
+
+  // Reset when the dialog closes. Only on the open→closed transition: a
+  // setState during render on every closed render would loop forever.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open) {
+      setTitle('');
+      setProjectId('none');
+      setProjectKey('');
+      setProjectKeyTouched(false);
+      setProjectCustomer('none');
+    }
+  }
+
+  // Focus on open.
   useEffect(() => {
     if (open) {
       const t = setTimeout(() => titleRef.current?.focus(), 50);
       return () => clearTimeout(t);
     }
-    setTitle('');
-    setProjectId('none');
-    setProjectKey('');
-    setProjectKeyTouched(false);
-    setProjectCustomer('none');
   }, [open]);
-
-  // Auto-derive project key from name until the user edits it manually.
-  useEffect(() => {
-    if (mode !== 'project' || projectKeyTouched) return;
-    const derived = title
-      .toUpperCase()
-      .replace(/[^A-Z0-9 ]/g, '')
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w.slice(0, 4))
-      .join('')
-      .slice(0, 8);
-    setProjectKey(derived);
-  }, [title, mode, projectKeyTouched]);
 
   const { mutate: createTask, mutation: taskMutation } = useCreate<Row<TaskJsonld>>();
   const { mutate: createProject, mutation: projectMutation } = useCreate<Row<ProjectJsonld>>();
@@ -193,7 +190,7 @@ export function QuickAddDialog() {
 
   const submitProject = () => {
     const trimmedName = title.trim();
-    const trimmedKey = projectKey.trim().toUpperCase();
+    const trimmedKey = projectKeyValue.trim().toUpperCase();
     if (!trimmedName || !trimmedKey || !projectStatusId) return;
     createProject(
       {
@@ -222,7 +219,7 @@ export function QuickAddDialog() {
   const canSubmit =
     mode === 'task'
       ? Boolean(title.trim() && taskStatusId)
-      : Boolean(title.trim() && projectKey.trim() && projectStatusId);
+      : Boolean(title.trim() && projectKeyValue.trim() && projectStatusId);
 
   return (
     <>
@@ -327,7 +324,7 @@ export function QuickAddDialog() {
                   </Label>
                   <Input
                     id="quick-add-key"
-                    value={projectKey}
+                    value={projectKeyValue}
                     onChange={(e) => {
                       setProjectKeyTouched(true);
                       setProjectKey(e.target.value.toUpperCase());

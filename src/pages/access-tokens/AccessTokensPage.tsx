@@ -11,7 +11,7 @@ import {
   Plus,
   ShieldAlert,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
@@ -248,13 +248,15 @@ function CreateDialog({
   const [name, setName] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
   const [saving, setSaving] = useState(false);
+  const [lastOpen, setLastOpen] = useState(open);
 
-  useEffect(() => {
+  if (lastOpen !== open) {
+    setLastOpen(open);
     if (!open) {
       setName('');
       setExpiresAt('');
     }
-  }, [open]);
+  }
 
   const submit = async () => {
     const trimmed = name.trim();
@@ -345,13 +347,15 @@ function IssuedDialog({
   const { t: translate } = useTranslation();
   const [show, setShow] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [lastToken, setLastToken] = useState(token);
 
-  useEffect(() => {
+  if (lastToken !== token) {
+    setLastToken(token);
     if (!token) {
       setShow(false);
       setCopied(false);
     }
-  }, [token]);
+  }
 
   if (!token) return null;
   const value = token.plaintextToken ?? '';

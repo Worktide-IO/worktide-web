@@ -1,6 +1,6 @@
 import { useList, useOne, useUpdate } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import type { TaskStatusJsonld } from '@/api/types/taskStatus/Jsonld';
@@ -67,11 +67,11 @@ function PortalWelcomeTextCard() {
       workspace?.settings as { portal?: { welcomeText?: string } } | null | undefined
     )?.portal?.welcomeText ?? '';
   const [text, setText] = useState('');
-
-  useEffect(() => {
+  const [syncedFrom, setSyncedFrom] = useState<string | null>(null);
+  if ((workspace?.id ?? null) !== syncedFrom) {
+    setSyncedFrom(workspace?.id ?? null);
     setText(initial);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspace?.id]);
+  }
 
   if (!id || query.isLoading || !workspace) return null;
 
@@ -238,11 +238,11 @@ function PortalSlaCard() {
 
   const initial = readSla(workspace);
   const [vals, setVals] = useState<Vals>({});
-
-  useEffect(() => {
-    setVals(readSla(workspace));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspace?.id]);
+  const [syncedFrom, setSyncedFrom] = useState<string | null>(null);
+  if ((workspace?.id ?? null) !== syncedFrom) {
+    setSyncedFrom(workspace?.id ?? null);
+    setVals(initial);
+  }
 
   if (!id || query.isLoading || !workspace) {
     return null;
