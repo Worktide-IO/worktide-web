@@ -1,6 +1,5 @@
-import { useList } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Ban, BookCheck, FileCode, FileDown, FileText, Loader2, Mail, Package, Plus, Trash2, Type } from 'lucide-react';
+import { ArrowLeft, Ban, BookCheck, FileCode, FileDown, FileText, Loader2, Mail, Plus, Trash2, Type } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -18,17 +17,17 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ProductPicker } from '@/components/ProductPicker';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
+import { fetchLinePrices } from '@/lib/articles';
 import type { ProductJsonld } from '@/lib/catalog';
 import { apiErrorText, usePaymentTerms, useTaxCodes, type TaxCodeJsonld } from '@/lib/erpSettings';
 import { formatDate, formatDateTime, intlLocale } from '@/lib/intl';
@@ -180,6 +179,11 @@ export function SalesDocumentEditPage() {
   const addLine = (lineType: 'item' | 'text', product?: Row<ProductJsonld>) =>
     run('add', async () => {
       const position = lines.length ? Math.max(...lines.map((l) => l.position)) + 1 : 0;
+      // Price list, unit and tax code of the article, as the customer gets it on the document date.
+      const priced =
+        product && doc
+          ? (await fetchLinePrices({ products: [product['@id']], customer: doc.customer, currency: doc.currency, date: doc.documentDate?.slice(0, 10) }))[0]
+          : undefined;
       await api.post('/business_document_lines', {
         document: iri,
         lineType,
@@ -187,12 +191,13 @@ export function SalesDocumentEditPage() {
         name: product?.name ?? (lineType === 'text' ? t('sales.new_text') : t('sales.new_item')),
         ...(lineType === 'item'
           ? {
-              taxCode: defaultTaxCode,
+              taxCode: priced?.taxCode ?? defaultTaxCode,
               ...(product
                 ? {
                     product: product['@id'],
                     sku: product.sku ?? null,
-                    unitPriceNet: product.priceCents != null ? (product.priceCents / 100).toFixed(2) : '0',
+                    unit: priced?.unit ?? product.unit ?? 'C62',
+                    unitPriceNet: priced?.priceMinor != null ? (priced.priceMinor / 100).toFixed(2) : '0',
                   }
                 : {}),
             }
@@ -930,57 +935,5 @@ function LineRow({
         </TableRow>
       ) : null}
     </>
-  );
-}
-
-function ProductPicker({ disabled, onPick }: { disabled: boolean; onPick: (p: Row<ProductJsonld>) => void }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [debounced, setDebounced] = useState('');
-  useEffect(() => {
-    const h = setTimeout(() => setDebounced(query.trim()), 250);
-    return () => clearTimeout(h);
-  }, [query]);
-  const { result } = useList<Row<ProductJsonld>>({
-    resource: 'products',
-    filters: debounced ? [{ field: 'name', operator: 'contains', value: debounced }] : [],
-    pagination: { currentPage: 1, pageSize: 20 },
-    sorters: [{ field: 'name', order: 'asc' }],
-    queryOptions: { enabled: open },
-  });
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button size="sm" variant="outline" disabled={disabled}>
-          <Package className="size-4" />
-          {t('sales.add_product')}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-80 p-0" align="start">
-        <Command shouldFilter={false}>
-          <CommandInput placeholder={t('sales.search_product')} value={query} onValueChange={setQuery} />
-          <CommandList>
-            <CommandEmpty>{t('sales.no_products')}</CommandEmpty>
-            <CommandGroup>
-              {(result?.data ?? []).map((p) => (
-                <CommandItem
-                  key={p.id}
-                  value={p.id}
-                  onSelect={() => {
-                    setOpen(false);
-                    onPick(p);
-                  }}
-                >
-                  <span className="truncate">{p.name}</span>
-                  {p.sku ? <span className="ml-auto font-mono text-xs text-muted-foreground">{p.sku}</span> : null}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
   );
 }

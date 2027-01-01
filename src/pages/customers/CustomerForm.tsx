@@ -24,7 +24,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { usePaymentTerms } from '@/lib/erpSettings';
+import { usePaymentTerms, useWorkspaceList } from '@/lib/erpSettings';
+import type { PriceList } from '@/lib/articles';
+import type { HydraItemBaseSchema } from '@/api/types/HydraItemBaseSchema.ts';
 import { useWorkspaceModules } from '@/lib/modules';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
@@ -60,6 +62,7 @@ type CustomerFormValues = Row<CustomerJsonld> & {
   leitwegId?: string | null;
   defaultCurrency?: string | null;
   paymentTerm?: string | null;
+  priceList?: string | null;
   supplierPaymentTerm?: string | null;
 };
 
@@ -124,6 +127,7 @@ export function CustomerForm(props: Props) {
   const { isEnabled } = useWorkspaceModules();
   const termsOn = isEnabled('sales') || isEnabled('purchasing');
   const { rows: terms } = usePaymentTerms(termsOn);
+  const { rows: priceLists } = useWorkspaceList<HydraItemBaseSchema & PriceList>('price_lists', isEnabled('sales'));
   const termFields: ('paymentTerm' | 'supplierPaymentTerm')[] = [
     ...(isCustomer ? (['paymentTerm'] as const) : []),
     ...(isVendor ? (['supplierPaymentTerm'] as const) : []),
@@ -490,6 +494,30 @@ export function CustomerForm(props: Props) {
                       />
                     </div>
                   ))}
+                  {isCustomer && isEnabled('sales') ? (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="priceList">{t('customer_form.field_priceList')}</Label>
+                      <Controller
+                        name="priceList"
+                        control={control}
+                        render={({ field }) => (
+                          <Select value={field.value ?? NONE} onValueChange={(v) => field.onChange(v === NONE ? null : v)}>
+                            <SelectTrigger id="priceList">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={NONE}>{t('customer_form.price_list_none')}</SelectItem>
+                              {priceLists.filter((l) => l.active || l['@id'] === field.value).map((l) => (
+                                <SelectItem key={l['@id']} value={l['@id'] ?? ''}>
+                                  {l.name} ({l.currency}){l.active ? '' : ` (${t('customer_form.payment_term_inactive')})`}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 <p className="text-xs text-muted-foreground">{t('customer_form.payment_terms_need_module')}</p>

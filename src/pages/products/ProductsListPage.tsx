@@ -74,7 +74,8 @@ export function ProductsListPage() {
   const { tableQuery, setFilters, setCurrentPage, setPageSize, currentPage, pageSize } =
     useTable<P>({
       resource: 'products',
-      filters: { permanent: [{ field: 'type', operator: 'eq', value: 'product' }] },
+      // Variants are listed on their parent, not in the catalogue.
+      filters: { permanent: [{ field: 'type', operator: 'eq', value: 'product' }, { field: 'variantParent', operator: 'null', value: true }] },
       sorters: {
         initial: [
           { field: 'position', order: 'asc' },

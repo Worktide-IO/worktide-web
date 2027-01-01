@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useForm } from '@refinedev/react-hook-form';
 import { ArrowLeft, Check, ChevronRight, ChevronsUpDown, GripVertical, Loader2, Plus, Save, Share2, Sparkles, Tag, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Controller, type FieldValues } from 'react-hook-form';
+import { Controller, type Control, type FieldValues, type UseFormRegister } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
@@ -62,6 +62,8 @@ import { TagPicker } from '@/components/TagPicker';
 import { TagSuggestButton } from '@/components/TagSuggestButton';
 import { useSupportedLanguages } from '@/lib/languages';
 import { ProductAttributeValuesCard } from './ProductAttributeValuesCard';
+import { ProductArticleFields } from './ProductArticleFields';
+import { ProductVariantsCard } from './ProductVariantsCard';
 
 type Mode = { action: 'create' } | { action: 'edit'; id: string };
 
@@ -84,7 +86,7 @@ export function ProductForm(props: Mode) {
     handleSubmit,
     watch,
     setValue,
-    formState: { isSubmitting },
+    formState: { isSubmitting, errors },
   } = useForm<Row<ProductJsonld>>({
     refineCoreProps: {
       resource: 'products',
@@ -92,7 +94,7 @@ export function ProductForm(props: Mode) {
       id: isEdit ? props.id : undefined,
       redirect: 'list',
     },
-    defaultValues: { type: 'product', status: 'active' } as Partial<Row<ProductJsonld>> & FieldValues,
+    defaultValues: { type: 'product', status: 'active', unit: 'C62' } as Partial<Row<ProductJsonld>> & FieldValues,
   });
 
   const { languages } = useSupportedLanguages();
@@ -284,6 +286,12 @@ export function ProductForm(props: Mode) {
 
           </CardContent>
         </Card>
+
+        <ProductArticleFields
+          control={control as unknown as Control<FieldValues>}
+          register={register as unknown as UseFormRegister<FieldValues>}
+          gtinError={errors.gtin?.message as string | undefined}
+        />
       </form>
 
       {isEdit && type === 'product' && productIri ? (
@@ -292,6 +300,7 @@ export function ProductForm(props: Mode) {
       {isEdit && type === 'service' ? (
         <p className="text-sm text-muted-foreground">{t('product_form.services_versionless')}</p>
       ) : null}
+      {isEdit && current ? <ProductVariantsCard product={current} /> : null}
       {isEdit ? <ProductAttributeValuesCard productId={props.id} /> : null}
       {isEdit ? <ProductMarketingCard productId={props.id} /> : null}
     </div>

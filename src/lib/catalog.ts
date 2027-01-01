@@ -33,6 +33,13 @@ export type ProductJsonld = HydraItemBaseSchema & {
   latestVersion?: string | null;
   /** IRIs of attached tags (scope 'product' or 'any'). */
   tags?: string[];
+  /** UN/ECE Rec. 20 unit code (C62 piece, HUR hour …). */
+  unit?: string;
+  gtin?: string | null;
+  /** IRI of the tax code a new document line takes. */
+  taxCode?: string | null;
+  /** IRI of the variant parent; set only by the variant matrix. */
+  variantParent?: string | null;
 };
 
 export type ProductVersionJsonld = HydraItemBaseSchema & {
