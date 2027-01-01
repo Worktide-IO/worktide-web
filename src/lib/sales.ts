@@ -42,6 +42,10 @@ export type SalesDocumentJsonld = HydraItemBaseSchema & {
   project?: string | null;
   documentDate: string;
   serviceDate?: string | null;
+  /** Start of the Leistungszeitraum; serviceDate is then its end. */
+  servicePeriodStart?: string | null;
+  /** Billing run that drafted the invoice (E3). */
+  billingRun?: string | null;
   dueDate?: string | null;
   prepaidAt?: string | null;
   prepaidVia?: string | null;

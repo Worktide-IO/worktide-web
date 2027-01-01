@@ -39,6 +39,7 @@ export const NAV_ICONS = {
   PackageSearch: Icons.PackageSearch,
   Plug: Icons.Plug,
   Receipt: Icons.Receipt,
+  ReceiptText: Icons.ReceiptText,
   RefreshCw: Icons.RefreshCw,
   Server: Icons.Server,
   Shield: Icons.Shield,

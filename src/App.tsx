@@ -75,6 +75,8 @@ import { ProductEditPage } from '@/pages/products/ProductEditPage';
 import { SalesDocumentsListPage } from '@/pages/salesDocuments/SalesDocumentsListPage';
 import { SalesDocumentEditPage } from '@/pages/salesDocuments/SalesDocumentEditPage';
 import { IncomingInvoicesListPage } from '@/pages/incomingInvoices/IncomingInvoicesListPage';
+import { BillingRunsPage } from '@/pages/billing/BillingRunsPage';
+import { HourlyRatesPage } from '@/pages/billing/HourlyRatesPage';
 import { IncomingInvoiceDetailPage } from '@/pages/incomingInvoices/IncomingInvoiceDetailPage';
 import { ProductAttributesPage } from '@/pages/productAttributes/ProductAttributesPage';
 import { ServicesListPage } from '@/pages/services/ServicesListPage';
@@ -309,6 +311,19 @@ export default function App() {
               show: '/incoming-invoices/:id',
               meta: { label: 'nav.incoming_invoices', icon: 'FileInput', category: 'CRM' },
             },
+            {
+              name: '_billing',
+              list: '/billing-runs',
+              meta: {
+                label: 'nav.billing',
+                icon: 'ReceiptText',
+                category: 'CRM',
+                subItems: [
+                  { name: 'billing_runs', list: '/billing-runs', meta: { label: 'nav.billing_runs', icon: 'ReceiptText' } },
+                  { name: 'hourly_rates', list: '/hourly-rates', meta: { label: 'nav.hourly_rates', icon: 'Clock' } },
+                ],
+              },
+            },
 
             // Research (sub-items)
             {
@@ -472,6 +487,8 @@ export default function App() {
               <Route path="/sales-documents/:id" element={<SalesDocumentEditPage />} />
               <Route path="/incoming-invoices" element={<IncomingInvoicesListPage />} />
               <Route path="/incoming-invoices/:id" element={<IncomingInvoiceDetailPage />} />
+              <Route path="/billing-runs" element={<BillingRunsPage />} />
+              <Route path="/hourly-rates" element={<HourlyRatesPage />} />
               <Route path="/product-attributes" element={<ProductAttributesPage />} />
               <Route path="/services" element={<ServicesListPage />} />
               <Route path="/services/create" element={<ServiceCreatePage />} />

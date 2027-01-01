@@ -363,7 +363,7 @@ export function TimeEntriesListPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem
-                              disabled={!!e.running || !!e.isBilled}
+                              disabled={!!e.running || !!e.isBilled || !!e.invoiceLine}
                               onClick={() => openEdit(e)}
                             >
                               <Pencil className="size-4" />
@@ -371,7 +371,7 @@ export function TimeEntriesListPage() {
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               variant="destructive"
-                              disabled={!!e.isBilled}
+                              disabled={!!e.isBilled || !!e.invoiceLine}
                               onClick={() => removeEntry(e)}
                             >
                               <Trash2 className="size-4" />
@@ -379,11 +379,15 @@ export function TimeEntriesListPage() {
                             </DropdownMenuItem>
                             {/* Billed entries are frozen server-side (TimeEntryBilledGuardListener);
                                 say why both actions are greyed out. */}
-                            {e.isBilled && (
+                            {e.isBilled ? (
                               <p className="max-w-56 px-2 py-1.5 text-xs text-muted-foreground">
                                 {translate('time_entries.billed_readonly')}
                               </p>
-                            )}
+                            ) : e.invoiceLine ? (
+                              <p className="max-w-56 px-2 py-1.5 text-xs text-muted-foreground">
+                                {translate('time_entries.on_invoice_readonly')}
+                              </p>
+                            ) : null}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
@@ -429,12 +433,17 @@ function BilledCell({ entry, isOwn }: { entry: Row<TimeEntryJsonld>; isOwn: bool
   const invalidate = useInvalidate();
   const { mutate, isPending } = useResilientMutation();
 
-  const editable = isOwn && !entry.running && !entry.isLocked;
+  // On an invoice draft the billed state follows the invoice (posting bills it).
+  const editable = isOwn && !entry.running && !entry.isLocked && !entry.invoiceLine;
 
   if (!editable) {
     return (
       <div className="flex justify-end gap-1">
-        {entry.isBilled ? (
+        {entry.invoiceLine && !entry.isBilled ? (
+          <Badge variant="outline" className="text-xs" title={t('time_entries.on_invoice_readonly')}>
+            {t('time_entries.on_invoice')}
+          </Badge>
+        ) : entry.isBilled ? (
           <Badge variant="secondary" className="text-xs">
             {t('time_entries.billed')}
           </Badge>

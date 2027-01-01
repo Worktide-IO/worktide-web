@@ -65,8 +65,8 @@ const showDecimal = (v: string | null | undefined, minFrac = 0): string =>
         Number(v),
       );
 
-const HEADER_FIELDS = ['documentDate', 'serviceDate', 'dueDate', 'prepaidAt', 'prepaidVia', 'subject', 'customerReference', 'introText', 'closingText'] as const;
-const DATE_FIELDS: readonly string[] = ['documentDate', 'serviceDate', 'dueDate', 'prepaidAt'];
+const HEADER_FIELDS = ['documentDate', 'servicePeriodStart', 'serviceDate', 'dueDate', 'prepaidAt', 'prepaidVia', 'subject', 'customerReference', 'introText', 'closingText'] as const;
+const DATE_FIELDS: readonly string[] = ['documentDate', 'servicePeriodStart', 'serviceDate', 'dueDate', 'prepaidAt'];
 const ADDRESS_FIELDS: (keyof Address)[] = ['recipient', 'attention', 'addressLine1', 'addressLine2', 'zip', 'city', 'country'];
 
 /**
@@ -576,7 +576,9 @@ function HeaderCard({
   if (!editable) {
     const rows: [string, string | null | undefined][] = [
       ['documentDate', formatDate(doc.documentDate)],
-      ['serviceDate', doc.serviceDate ? formatDate(doc.serviceDate) : null],
+      doc.servicePeriodStart && doc.serviceDate
+        ? ['servicePeriod', `${formatDate(doc.servicePeriodStart)} – ${formatDate(doc.serviceDate)}`]
+        : ['serviceDate', doc.serviceDate ? formatDate(doc.serviceDate) : null],
       ['dueDate', doc.dueDate && !doc.prepaidAt ? formatDate(doc.dueDate) : null],
       ['prepaidAt', doc.prepaidAt ? [formatDate(doc.prepaidAt), doc.prepaidVia].filter(Boolean).join(' · ') : null],
       ['paymentTerm', doc.prepaidAt ? null : doc.paymentTermText],
@@ -625,7 +627,9 @@ function HeaderCard({
             {errors.customer ? <p className="text-xs text-destructive">{errors.customer}</p> : null}
           </div>
           {field('documentDate', 'date')}
+          {field('servicePeriodStart', 'date')}
           {field('serviceDate', 'date')}
+          {form.servicePeriodStart ? <p className="-mt-1 text-xs text-muted-foreground sm:col-span-2">{t('sales.service_period_hint')}</p> : null}
           {doc.type === 'invoice' || doc.type === 'credit_note' ? field('dueDate', 'date') : null}
           <div className="space-y-1">
             <Label>{t('sales.field_paymentTerm')}</Label>
