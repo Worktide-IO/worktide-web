@@ -13,6 +13,32 @@ import { api, API_BASE } from '@/lib/api';
  */
 const idBatchable = new Map<string, boolean>();
 
+type Violation = { propertyPath?: string; message?: string };
+
+/**
+ * Lets Refine forms show API validation errors at the fields. API Platform
+ * answers 422 with `violations: [{ propertyPath, message }]`; Refine's
+ * react-hook-form integration reads `errors: { field: [message] }` from the
+ * rejected error and calls setError for each field. The axios error itself is
+ * kept (only extended), because callers read `err.response.status`.
+ */
+export function withFieldErrors(err: unknown): unknown {
+  const response = (err as { response?: { status?: number; data?: { detail?: string; violations?: Violation[] } } })?.response;
+  if (!response || response.status !== 422 || !Array.isArray(response.data?.violations)) {
+    return err;
+  }
+  const errors: Record<string, string[]> = {};
+  for (const v of response.data.violations) {
+    const key = v.propertyPath || '_';
+    (errors[key] ??= []).push(v.message ?? '');
+  }
+  return Object.assign(err as object, {
+    statusCode: 422,
+    errors,
+    message: response.data.detail ?? (err as { message?: string }).message ?? 'Validation failed',
+  });
+}
+
 /**
  * Refine data-provider tailored to API Platform 4 with Hydra/JSON-LD output.
  *
@@ -186,16 +212,24 @@ export const dataProvider: DataProvider = {
   },
 
   async create({ resource, variables }) {
-    const { data } = await api.post(`/${resource}`, variables);
-    return { data };
+    try {
+      const { data } = await api.post(`/${resource}`, variables);
+      return { data };
+    } catch (err) {
+      throw withFieldErrors(err);
+    }
   },
 
   async update({ resource, id, variables }) {
-    const { data } = await api.patch(`/${resource}/${id}`, variables, {
-      // API Platform requires this content-type for PATCH semantics
-      headers: { 'Content-Type': 'application/merge-patch+json' },
-    });
-    return { data };
+    try {
+      const { data } = await api.patch(`/${resource}/${id}`, variables, {
+        // API Platform requires this content-type for PATCH semantics
+        headers: { 'Content-Type': 'application/merge-patch+json' },
+      });
+      return { data };
+    } catch (err) {
+      throw withFieldErrors(err);
+    }
   },
 
   async deleteOne({ resource, id }) {

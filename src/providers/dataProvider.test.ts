@@ -1,7 +1,7 @@
 import axios, { AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { dataProvider } from './dataProvider';
+import { dataProvider, withFieldErrors } from './dataProvider';
 import { api } from '@/lib/api';
 
 /**
@@ -140,5 +140,40 @@ describe('getMany batch-probe cache (M5)', () => {
     const r2 = await dataProvider.getMany!({ resource: 'batch-transient', ids: ['a', 'b'] });
     expect((r2.data as Array<{ id: string }>).map((r) => r.id)).toEqual(['a', 'b']);
     expect(batchCalls).toBe(2); // probed both times — the 500 didn't disable batching
+  });
+});
+
+describe('withFieldErrors', () => {
+  const axiosError = (status: number, data: unknown) =>
+    new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, {
+      status,
+      data,
+      statusText: '',
+      headers: {},
+      config: { headers: {} } as InternalAxiosRequestConfig,
+    } as AxiosResponse);
+
+  it('turns API Platform violations into per-field errors and keeps the response', () => {
+    const err = withFieldErrors(
+      axiosError(422, {
+        detail: 'vatId: invalid',
+        violations: [
+          { propertyPath: 'vatId', message: 'invalid' },
+          { propertyPath: 'vatId', message: 'second' },
+          { propertyPath: '', message: 'class level' },
+        ],
+      }),
+    ) as AxiosError & { statusCode: number; errors: Record<string, string[]> };
+
+    expect(err.statusCode).toBe(422);
+    expect(err.errors).toEqual({ vatId: ['invalid', 'second'], _: ['class level'] });
+    expect(err.message).toBe('vatId: invalid');
+    expect(err.response?.status).toBe(422);
+  });
+
+  it('leaves other errors untouched', () => {
+    const forbidden = axiosError(403, { detail: 'Access Denied.' });
+    expect(withFieldErrors(forbidden)).toBe(forbidden);
+    expect((forbidden as unknown as { errors?: unknown }).errors).toBeUndefined();
   });
 });

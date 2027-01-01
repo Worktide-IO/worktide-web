@@ -79,6 +79,18 @@ export type TaxCodeJsonld = HydraItemBaseSchema & {
   position: number;
 };
 
+export type PaymentTermJsonld = HydraItemBaseSchema & {
+  id?: string;
+  code: string;
+  name: string;
+  netDays: number;
+  discountPercent?: string | null;
+  discountDays?: number | null;
+  printText?: string | null;
+  active: boolean;
+  position: number;
+};
+
 function useWorkspaceList<T extends HydraItemBaseSchema>(resource: string, enabled: boolean) {
   const invalidate = useInvalidate();
   const wsId = readAuth(WORKSPACE_STORAGE_KEY);
@@ -98,6 +110,21 @@ function useWorkspaceList<T extends HydraItemBaseSchema>(resource: string, enabl
 
 export const useNumberRanges = (enabled: boolean) => useWorkspaceList<NumberRangeJsonld>('number_ranges', enabled);
 export const useTaxCodes = (enabled: boolean) => useWorkspaceList<TaxCodeJsonld>('tax_codes', enabled);
+export const usePaymentTerms = (enabled: boolean) => useWorkspaceList<PaymentTermJsonld>('payment_terms', enabled);
+
+/** "30 Tage netto" / "14 Tage 2 % Skonto, 30 Tage netto" — the generated text documents print. */
+export function paymentTermSummary(
+  term: Pick<PaymentTermJsonld, 'netDays' | 'discountPercent' | 'discountDays'>,
+  t: (key: string, opts?: Record<string, unknown>) => string,
+  locale: string,
+): string {
+  const net = term.netDays === 0 ? t('payment_terms.summary_immediate') : t('payment_terms.summary_net', { days: term.netDays });
+  if (term.discountPercent == null || term.discountDays == null) {
+    return net;
+  }
+  const percent = Number(term.discountPercent).toLocaleString(locale, { maximumFractionDigits: 2 });
+  return `${t('payment_terms.summary_discount', { days: term.discountDays, percent })}, ${net}`;
+}
 
 /** The API's 422 body as one readable line ("pattern: …; nextNumber: …"). */
 export function apiErrorText(err: unknown): string | null {

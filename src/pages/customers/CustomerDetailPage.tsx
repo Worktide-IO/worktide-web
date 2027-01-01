@@ -21,6 +21,7 @@ import { CustomerServicesTab } from './CustomerServicesTab';
 import { CustomerProjectsTab } from './CustomerProjectsTab';
 import { CustomerNewslettersTab } from './CustomerNewslettersTab';
 import { CustomerAbsencesCard } from './CustomerAbsencesCard';
+import { CustomerAddressesCard } from './CustomerAddressesCard';
 import { CustomerForm } from './CustomerForm';
 import { CustomerContactsTab, CustomerSystemsTab } from './CustomerDetailTabs';
 
@@ -176,8 +177,9 @@ export function CustomerDetailPage() {
           <TabsTrigger value="bookmarks">{t('customer_detail.tab_bookmarks')}</TabsTrigger>
           <TabsTrigger value="newsletter">Newsletter</TabsTrigger>
         </TabsList>
-        <TabsContent value="overview" className="pt-4">
+        <TabsContent value="overview" className="space-y-4 pt-4">
           <CustomerForm action="edit" id={id} embedded />
+          <CustomerAddressesCard customerIri={iri} customerName={c.name ?? ''} />
         </TabsContent>
         <TabsContent value="projects" className="pt-4">
           <CustomerProjectsTab customerId={id} customerIri={iri} />

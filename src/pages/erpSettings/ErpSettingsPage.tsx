@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Hash, Loader2, Pencil, Percent, Plus } from 'lucide-react';
+import { CalendarClock, Hash, Loader2, Pencil, Percent, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
@@ -20,10 +20,13 @@ import {
   apiErrorText,
   DOCUMENT_TYPE_ORDER,
   isZeroRated,
+  paymentTermSummary,
   TAX_CATEGORIES,
   useNumberRanges,
+  usePaymentTerms,
   useTaxCodes,
   type NumberRangeJsonld,
+  type PaymentTermJsonld,
   type NumberRangeResetPolicy,
   type TaxCategory,
   type TaxCodeJsonld,
@@ -35,8 +38,8 @@ import type { Row } from '@/lib/refine';
 const MERGE_PATCH = { headers: { 'Content-Type': 'application/merge-patch+json' } };
 
 /**
- * Settings → Belegnummern & Steuern. Number ranges exist once sales or
- * purchasing is on, tax codes once sales is on (the API creates both when the
+ * Settings → Belegnummern & Steuern. Number ranges and payment terms exist
+ * once sales or purchasing is on, tax codes once sales is on (the API creates both when the
  * module is switched on and hides them while it is off). Only admins edit —
  * the API checks `workspace.manage_settings`; here the role only decides
  * whether the edit buttons are offered.
@@ -73,6 +76,7 @@ export function ErpSettingsPage() {
         <>
           <NumberRangesCard canEdit={isAdmin} />
           {salesOn ? <TaxCodesCard canEdit={isAdmin} /> : null}
+          <PaymentTermsCard canEdit={isAdmin} />
         </>
       )}
     </div>
@@ -497,6 +501,259 @@ function TaxCodeDialog({
             {t('action.cancel')}
           </Button>
           <Button onClick={() => void save()} disabled={saving}>
+            {saving ? <Loader2 className="size-4 animate-spin" /> : null}
+            {t('action.save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// --- payment terms ---------------------------------------------------------------
+
+/**
+ * Payment terms partners can be given. No delete (partners and documents
+ * point at them, the API offers none): a term that is no longer offered is
+ * switched off.
+ */
+function PaymentTermsCard({ canEdit }: { canEdit: boolean }) {
+  const { t } = useTranslation();
+  const { rows, isLoading, refresh } = usePaymentTerms(true);
+  const [editing, setEditing] = useState<Row<PaymentTermJsonld> | 'new' | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const toggleActive = async (row: Row<PaymentTermJsonld>, active: boolean) => {
+    setBusy(row.id ?? null);
+    try {
+      await api.patch(`/payment_terms/${row.id}`, { active }, MERGE_PATCH);
+      refresh();
+    } catch (err) {
+      toast.error(apiErrorText(err) ?? t('erp_settings.save_failed'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
+        <div className="space-y-1.5">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <CalendarClock className="size-4 text-muted-foreground" />
+            {t('payment_terms.title')}
+          </CardTitle>
+          <CardDescription>{t('payment_terms.hint')}</CardDescription>
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!canEdit}
+          title={canEdit ? undefined : t('module.admin_only')}
+          onClick={() => setEditing('new')}
+        >
+          <Plus className="size-4" />
+          {t('payment_terms.add')}
+        </Button>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <Skeleton className="h-32 w-full" />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-40">{t('erp_settings.col_code')}</TableHead>
+                <TableHead>{t('erp_settings.col_name')}</TableHead>
+                <TableHead className="w-20">{t('erp_settings.col_active')}</TableHead>
+                <TableHead className="w-10" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id} className={r.active ? undefined : 'text-muted-foreground'}>
+                  <TableCell className="font-mono text-xs">{r.code}</TableCell>
+                  <TableCell>
+                    {r.name}
+                    <TermText term={r} />
+                  </TableCell>
+                  <TableCell>
+                    <Switch
+                      checked={r.active}
+                      disabled={!canEdit || busy !== null}
+                      onCheckedChange={(v) => void toggleActive(r, v)}
+                      aria-label={t('erp_settings.col_active')}
+                      title={canEdit ? undefined : t('module.admin_only')}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={!canEdit}
+                      title={canEdit ? t('action.edit') : t('module.admin_only')}
+                      aria-label={t('action.edit')}
+                      onClick={() => setEditing(r)}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+      {editing ? (
+        <PaymentTermDialog
+          term={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            refresh();
+          }}
+        />
+      ) : null}
+    </Card>
+  );
+}
+
+/** What documents will print, shown only when it says more than the name. */
+function TermText({ term }: { term: Row<PaymentTermJsonld> }) {
+  const { t } = useTranslation();
+  const text = term.printText ?? paymentTermSummary(term, t, intlLocale());
+  if (text.trim().toLowerCase() === term.name.trim().toLowerCase()) {
+    return null;
+  }
+  return <div className="text-xs text-muted-foreground">{text}</div>;
+}
+
+function PaymentTermDialog({
+  term,
+  onClose,
+  onSaved,
+}: {
+  term: Row<PaymentTermJsonld> | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useTranslation();
+  const [form, setForm] = useState({
+    code: term?.code ?? '',
+    name: term?.name ?? '',
+    netDays: String(term?.netDays ?? 30),
+    withDiscount: term?.discountPercent != null,
+    discountPercent: term?.discountPercent ?? '2',
+    discountDays: String(term?.discountDays ?? 10),
+    printText: term?.printText ?? '',
+  });
+  const [saving, setSaving] = useState(false);
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+  const toInt = (v: string) => (v.trim() === '' ? NaN : Number.parseInt(v, 10));
+
+  const netDays = toInt(form.netDays);
+  const discountDays = toInt(form.discountDays);
+  // Mirrors the API rule, so the mistake shows at the field and in German.
+  const formError = Number.isNaN(netDays) || netDays < 0
+    ? t('payment_terms.error_net_days')
+    : form.withDiscount && (Number.isNaN(discountDays) || discountDays >= netDays)
+      ? t('payment_terms.error_discount_days')
+      : null;
+
+  const preview = paymentTermSummary(
+    {
+      netDays: toInt(form.netDays) || 0,
+      discountPercent: form.withDiscount ? form.discountPercent.replace(',', '.') : null,
+      discountDays: form.withDiscount ? toInt(form.discountDays) || 0 : null,
+    },
+    t,
+    intlLocale(),
+  );
+
+  const save = async () => {
+    setSaving(true);
+    const body = {
+      code: form.code,
+      name: form.name,
+      netDays: toInt(form.netDays),
+      discountPercent: form.withDiscount ? form.discountPercent.replace(',', '.') : null,
+      discountDays: form.withDiscount ? toInt(form.discountDays) : null,
+      printText: form.printText.trim() || null,
+    };
+    try {
+      if (term?.id) {
+        await api.patch(`/payment_terms/${term.id}`, body, MERGE_PATCH);
+      } else {
+        await api.post('/payment_terms', { ...body, workspace: `/v1/workspaces/${readAuth(WORKSPACE_STORAGE_KEY)}` });
+      }
+      toast.success(t('erp_settings.saved'));
+      onSaved();
+    } catch (err) {
+      toast.error(apiErrorText(err) ?? t('erp_settings.save_failed'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{term ? term.code : t('payment_terms.add')}</DialogTitle>
+          <DialogDescription>{t('payment_terms.dialog_hint')}</DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="pt-code">{t('erp_settings.col_code')}</Label>
+            <Input id="pt-code" className="font-mono" value={form.code} onChange={(e) => set({ code: e.target.value })} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pt-net">{t('payment_terms.net_days')}</Label>
+            <Input id="pt-net" inputMode="numeric" value={form.netDays} onChange={(e) => set({ netDays: e.target.value })} />
+          </div>
+          <div className="col-span-2 space-y-1.5">
+            <Label htmlFor="pt-name">{t('erp_settings.col_name')}</Label>
+            <Input id="pt-name" value={form.name} onChange={(e) => set({ name: e.target.value })} />
+          </div>
+          <label className="col-span-2 flex items-center gap-2 text-sm">
+            <Switch checked={form.withDiscount} onCheckedChange={(v) => set({ withDiscount: v })} />
+            {t('payment_terms.with_discount')}
+          </label>
+          {form.withDiscount ? (
+            <>
+              <div className="space-y-1.5">
+                <Label htmlFor="pt-dp">{t('payment_terms.discount_percent')}</Label>
+                <Input id="pt-dp" inputMode="decimal" value={form.discountPercent} onChange={(e) => set({ discountPercent: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pt-dd">{t('payment_terms.discount_days')}</Label>
+                <Input
+                  id="pt-dd"
+                  inputMode="numeric"
+                  value={form.discountDays}
+                  aria-invalid={formError === t('payment_terms.error_discount_days')}
+                  onChange={(e) => set({ discountDays: e.target.value })}
+                />
+              </div>
+            </>
+          ) : null}
+          <div className="col-span-2 space-y-1.5">
+            <Label htmlFor="pt-print">{t('payment_terms.print_text')}</Label>
+            <Input
+              id="pt-print"
+              value={form.printText}
+              placeholder={preview}
+              onChange={(e) => set({ printText: e.target.value })}
+            />
+            <p className="text-xs text-muted-foreground">{t('payment_terms.print_text_hint')}</p>
+          </div>
+          {formError ? <p className="col-span-2 text-sm text-destructive">{formError}</p> : null}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            {t('action.cancel')}
+          </Button>
+          <Button onClick={() => void save()} disabled={saving || formError !== null} title={formError ?? undefined}>
             {saving ? <Loader2 className="size-4 animate-spin" /> : null}
             {t('action.save')}
           </Button>
