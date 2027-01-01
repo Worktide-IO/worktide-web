@@ -63,6 +63,7 @@ import { TagSuggestButton } from '@/components/TagSuggestButton';
 import { useSupportedLanguages } from '@/lib/languages';
 import { ProductAttributeValuesCard } from './ProductAttributeValuesCard';
 import { ProductArticleFields } from './ProductArticleFields';
+import { ProductStockCard } from './ProductStockCard';
 import { ProductVariantsCard } from './ProductVariantsCard';
 
 type Mode = { action: 'create' } | { action: 'edit'; id: string };
@@ -300,6 +301,7 @@ export function ProductForm(props: Mode) {
       {isEdit && type === 'service' ? (
         <p className="text-sm text-muted-foreground">{t('product_form.services_versionless')}</p>
       ) : null}
+      {isEdit && current ? <ProductStockCard product={current} onChange={() => invalidate({ resource: 'products', invalidates: ['detail'], id: props.id })} /> : null}
       {isEdit && current ? <ProductVariantsCard product={current} /> : null}
       {isEdit ? <ProductAttributeValuesCard productId={props.id} /> : null}
       {isEdit ? <ProductMarketingCard productId={props.id} /> : null}

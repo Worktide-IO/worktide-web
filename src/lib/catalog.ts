@@ -40,6 +40,9 @@ export type ProductJsonld = HydraItemBaseSchema & {
   taxCode?: string | null;
   /** IRI of the variant parent; set only by the variant matrix. */
   variantParent?: string | null;
+  /** Total stock; with stockTracked the sum of the warehouse levels (E5b). */
+  stockQty?: string | null;
+  stockTracked?: boolean;
 };
 
 export type ProductVersionJsonld = HydraItemBaseSchema & {
