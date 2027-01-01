@@ -2,7 +2,7 @@ import { useInvalidate, useList } from '@refinedev/core';
 import { intlLocale } from '@/lib/intl';
 import { useTranslation } from 'react-i18next';
 import { Activity, CheckCircle2, Loader2, Plug, Power, RotateCw, Trash2, XCircle } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import type { ChannelJsonld } from '@/api/types/channel/Jsonld';
@@ -197,9 +197,14 @@ function ActiveSourceRow({
   const error = (channel as unknown as { lastSyncError?: string | null }).lastSyncError;
   const lastSynced = (channel as unknown as { lastSyncedAt?: string | null }).lastSyncedAt;
   const syncStartedAt = (channel as unknown as { syncStartedAt?: string | null }).syncStartedAt;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
   // A sync is in progress while syncStartedAt is set and within the backend's
   // 15-min stale window (a crashed run that never cleared is treated as done).
-  const isRunning = !!syncStartedAt && Date.now() - Date.parse(syncStartedAt) < 15 * 60 * 1000;
+  const isRunning = !!syncStartedAt && now - Date.parse(syncStartedAt) < 15 * 60 * 1000;
   const caps = (channel as unknown as { capabilities?: string[] }).capabilities ?? [];
   const isPullCapable = caps.includes('inbound');
 

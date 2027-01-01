@@ -379,5 +379,4 @@ export function PermissionsMatrixPage() {
 }
 
 // React is referenced via React.Fragment above — import as namespace.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import React from 'react';

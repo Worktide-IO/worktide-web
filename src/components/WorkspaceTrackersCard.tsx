@@ -2,7 +2,7 @@ import { useInvalidate, useList } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
 import { DynamicIcon } from 'lucide-react/dynamic';
 import { Layers, Loader2, Pencil, Plus, Star, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import type { TrackerJsonld } from '@/api/types/tracker/Jsonld';
@@ -237,19 +237,21 @@ function TrackerDialog(props: DialogProps) {
   );
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (isEdit && props.tracker) {
-      setName(props.tracker.name ?? '');
-      setIcon(props.tracker.icon ?? ICON_PRESETS[0]);
-      setColor(props.tracker.color ?? SWATCHES[6]);
+  const [syncedFrom, setSyncedFrom] = useState<Row<TrackerJsonld> | null>(initial);
+  if (initial !== syncedFrom) {
+    setSyncedFrom(initial);
+    if (initial) {
+      setName(initial.name ?? '');
+      setIcon(initial.icon ?? ICON_PRESETS[0]);
+      setColor(initial.color ?? SWATCHES[6]);
       setIsDefault(
-        (props.tracker as unknown as { default?: boolean }).default === true,
+        (initial as unknown as { default?: boolean }).default === true,
       );
       setTranslations(
-        (props.tracker as unknown as { translations?: TranslationsMap }).translations ?? {},
+        (initial as unknown as { translations?: TranslationsMap }).translations ?? {},
       );
     }
-  }, [isEdit, props]);
+  }
 
   const submit = async () => {
     const trimmed = name.trim();

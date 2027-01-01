@@ -42,7 +42,7 @@ export function useWorkflowTransitions() {
     ): Set<string> | null => {
       if (!fromStatusIri) return null;
 
-      let rows = all.filter((t) => t.fromStatus === fromStatusIri);
+      const rows = all.filter((t) => t.fromStatus === fromStatusIri);
       if (rows.length === 0) return null;
 
       const perTracker = rows.filter((t) => t.tracker && t.tracker === trackerIri);

@@ -1,7 +1,7 @@
 import { useInvalidate } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, CheckCircle2, Loader2, Lock, Pencil, Plus, Tag, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import type { ProjectVersionJsonld } from '@/api/types/projectVersion/Jsonld';
@@ -254,19 +254,19 @@ function VersionDialog(props: DialogProps) {
   const [sharing, setSharing] = useState((initial?.sharing as string) ?? 'none');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (isEdit && props.version) {
-      setName(props.version.name ?? '');
-      setDescription(props.version.description ?? '');
-      setEffectiveDate(
-        props.version.effectiveDate
-          ? new Date(props.version.effectiveDate).toISOString().slice(0, 10)
-          : '',
-      );
-      setStatus((props.version.status as string) ?? 'open');
-      setSharing((props.version.sharing as string) ?? 'none');
-    }
-  }, [isEdit, props]);
+  const [syncedFrom, setSyncedFrom] = useState<unknown>(null);
+  if (isEdit && props.version && syncedFrom !== props.version) {
+    setSyncedFrom(props.version);
+    setName(props.version.name ?? '');
+    setDescription(props.version.description ?? '');
+    setEffectiveDate(
+      props.version.effectiveDate
+        ? new Date(props.version.effectiveDate).toISOString().slice(0, 10)
+        : '',
+    );
+    setStatus((props.version.status as string) ?? 'open');
+    setSharing((props.version.sharing as string) ?? 'none');
+  }
 
   const submit = async () => {
     const trimmed = name.trim();

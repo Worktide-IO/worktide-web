@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Input } from '@/components/ui/input';
@@ -68,9 +68,9 @@ export function LocalizedFields({
   const [lang, setLang] = useState<string>(BASE);
 
   // If the chosen override locale is no longer offered, fall back to base.
-  useEffect(() => {
-    if (lang !== BASE && !others.includes(lang)) setLang(BASE);
-  }, [lang, others]);
+  if (lang !== BASE && !others.includes(lang)) {
+    setLang(BASE);
+  }
 
   if (fields.length === 0) return null;
 

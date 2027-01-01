@@ -16,7 +16,8 @@ import { NotificationBell } from '@/components/NotificationBell';
 import { NetworkStatusBanner } from '@/components/NetworkStatusBanner';
 import { PendingMutationsToast } from '@/components/PendingMutationsToast';
 import { QuickAddDialog } from '@/components/QuickAddDialog';
-import { FeedbackWidget, openFeedback } from '@/components/feedback/FeedbackWidget';
+import { FeedbackWidget } from '@/components/feedback/FeedbackWidget';
+import { openFeedback } from '@/lib/feedbackEvents';
 import { Button } from '@/components/ui/button';
 import { MessageSquarePlus, Search } from 'lucide-react';
 import { UserMenu } from '@/components/UserMenu';
@@ -44,7 +45,6 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
 
 /**
  * Authenticated app shell — left sidebar with the resource navigation, top
@@ -200,6 +200,20 @@ function NavItem({ item }: { item: Resource }) {
   }
   const isActive = location.pathname === to || location.pathname.startsWith(`${to}/`);
 
+  return <SidebarLink to={to} label={label} isActive={isActive} Icon={Icon} />;
+}
+
+function SidebarLink({
+  to,
+  label,
+  isActive,
+  Icon,
+}: {
+  to: string;
+  label: string;
+  isActive: boolean;
+  Icon: React.ElementType;
+}) {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={isActive} tooltip={label}>
@@ -298,9 +312,3 @@ function groupByCategory(items: Resource[]): { label: string; items: Resource[] 
     .sort(([a], [b]) => orderIndex(a) - orderIndex(b) || a.localeCompare(b))
     .map(([label, items]) => ({ label, items }));
 }
-
-// Keep the helper exported so callers can compose nested layouts later.
-export { groupByCategory };
-
-// re-export utility for tooling
-export { cn };

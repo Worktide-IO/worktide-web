@@ -1,6 +1,6 @@
 import { useOne, useUpdate } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import type { CustomerJsonld } from '@/api/types/customer/Jsonld';
@@ -64,11 +64,12 @@ export function CustomerSlaCard({ customerId }: { customerId: string }) {
 
   const initial = readPolicy(customer);
   const [vals, setVals] = useState<Vals>({});
+  const [syncedCustomerId, setSyncedCustomerId] = useState<string | undefined | null>(null);
 
-  useEffect(() => {
+  if (customer?.id !== syncedCustomerId) {
+    setSyncedCustomerId(customer?.id);
     setVals(readPolicy(customer));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customer?.id]);
+  }
 
   if (query.isLoading || !customer) return null;
 

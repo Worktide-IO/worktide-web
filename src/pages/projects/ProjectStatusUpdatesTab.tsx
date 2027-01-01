@@ -89,6 +89,7 @@ export function ProjectStatusUpdatesTab({ projectIri }: { projectIri: string }) 
   }, [projectIri]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- async load; setState runs after the API await, not synchronously in the effect body
     void load();
   }, [load]);
 

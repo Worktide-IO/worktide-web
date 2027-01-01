@@ -1,6 +1,6 @@
 name: CI
 
-# Runs type-check, tests, and build on every push to main and every PR.
+# Runs type-check, lint, tests, and build on every push to main and every PR.
 # Catches TypeScript errors, test failures, and build breaks before they ship.
 on:
   push:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    name: TypeScript + Tests + Build
+    name: TypeScript + Lint + Tests + Build
     runs-on: ubuntu-latest
     env:
       PNPM_CONFIG_MINIMUM_RELEASE_AGE: 0
@@ -48,6 +48,10 @@ jobs:
 
       - name: Type-check
         run: pnpm run typecheck
+
+      # Errors fail the job; warnings are reported but allowed.
+      - name: Lint
+        run: pnpm run lint
 
       - name: Test
         run: pnpm run test

@@ -59,6 +59,9 @@ export function useActiveTimer() {
   }, []);
 
   useEffect(() => {
+    // Initial fetch: the state updates happen after the awaited request, which
+    // the compiler can't see through the refresh() call.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh().finally(() => setIsLoading(false));
   }, [refresh]);
 
@@ -95,16 +98,16 @@ export function useActiveTimer() {
 /**
  * Re-renders every second so a consumer can show a live mm:ss clock
  * without prop-drilling a tick or burning a render budget on the main
- * tree. The number itself isn't useful — subscribe and call elapsed()
- * yourself.
+ * tree. Returns the current time (ms since epoch) as of the last tick, so
+ * render stays pure: compute elapsed time from it instead of Date.now().
  */
 export function useTick(intervalMs = 1000): number {
-  const [tick, setTick] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setTick((n) => n + 1), intervalMs);
+    const t = setInterval(() => setNow(Date.now()), intervalMs);
     return () => clearInterval(t);
   }, [intervalMs]);
-  return tick;
+  return now;
 }
 
 /** Format seconds as `H:MM:SS` (no padding on the hours) — never grows wider than 8 chars under a 100-hour timer. */

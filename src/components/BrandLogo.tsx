@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { useBranding } from '@/providers/BrandingProvider';
+import { useBranding } from '@/providers/brandingContext';
 import { FALLBACK_LOGO, logoFor } from '@/lib/branding';
 
 /**

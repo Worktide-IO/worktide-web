@@ -176,7 +176,6 @@ export function useMercureTopic<T = unknown>(
 
   useEffect(() => {
     if (!enabled || !topicKey) {
-      setConnected(false);
       return;
     }
     const list = Array.isArray(topics) ? topics : topics ? [topics] : [];

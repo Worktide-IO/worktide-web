@@ -1,4 +1,4 @@
-import { useBranding } from '@/providers/BrandingProvider';
+import { useBranding } from '@/providers/brandingContext';
 
 /**
  * Thin red banner marking the instance as a demo. Driven by the public

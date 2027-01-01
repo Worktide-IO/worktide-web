@@ -1,6 +1,6 @@
 import { useList, useOne, useUpdate } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import type { ProjectJsonld } from '@/api/types/project/Jsonld';
@@ -106,14 +106,14 @@ function WorkspaceForm() {
   const [locale, setLocale] = useState('de');
   const [timezone, setTimezone] = useState('Europe/Berlin');
 
-  useEffect(() => {
-    if (workspace) {
-      setName(workspace.name ?? '');
-      setSlug(workspace.slug ?? '');
-      setLocale(workspace.locale ?? 'de');
-      setTimezone(workspace.timezone ?? 'Europe/Berlin');
-    }
-  }, [workspace]);
+  const [syncedFrom, setSyncedFrom] = useState<typeof workspace | null>(null);
+  if (workspace && workspace !== syncedFrom) {
+    setSyncedFrom(workspace);
+    setName(workspace.name ?? '');
+    setSlug(workspace.slug ?? '');
+    setLocale(workspace.locale ?? 'de');
+    setTimezone(workspace.timezone ?? 'Europe/Berlin');
+  }
 
   if (!id) {
     return (
@@ -273,11 +273,11 @@ function WorkspaceSecurityCard() {
     const v = s?.sessionTtl?.access;
     return typeof v === 'number' && v > 0 ? String(v) : '';
   })();
-
-  useEffect(() => {
+  const [syncedFrom, setSyncedFrom] = useState<string | null>(null);
+  if ((workspace?.id ?? null) !== syncedFrom) {
+    setSyncedFrom(workspace?.id ?? null);
     setAccessSeconds(initial);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspace?.id]);
+  }
 
   if (!id || query.isLoading || !workspace) {
     return null;
@@ -391,11 +391,11 @@ function WorkspaceProjectNumberCard() {
     return s?.projectNumber?.pattern ?? '';
   })();
   const [pattern, setPattern] = useState<string>('');
-
-  useEffect(() => {
+  const [syncedFrom, setSyncedFrom] = useState<string | null>(null);
+  if ((workspace?.id ?? null) !== syncedFrom) {
+    setSyncedFrom(workspace?.id ?? null);
     setPattern(initial);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspace?.id]);
+  }
 
   if (!id || query.isLoading || !workspace) {
     return null;

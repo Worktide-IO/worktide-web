@@ -19,16 +19,9 @@ import { feedbackApi, type FeedbackSubmitInput } from '@/lib/feedback';
 import { getDiagnostics } from '@/lib/diagnostics';
 import { captureViewport } from '@/lib/screenshot';
 import { enqueueMutation, drainPendingQueue } from '@/lib/pendingQueue';
+import { OPEN_EVENT, type FeedbackPrefill } from '@/lib/feedbackEvents';
 import { SnipEditor } from './SnipEditor';
 
-const OPEN_EVENT = 'wt-open-feedback';
-
-export type FeedbackPrefill = { title?: string; description?: string; category?: string };
-
-/** Open the feedback reporter from anywhere (header button, error boundary). */
-export function openFeedback(prefill?: FeedbackPrefill): void {
-  window.dispatchEvent(new CustomEvent<FeedbackPrefill>(OPEN_EVENT, { detail: prefill ?? {} }));
-}
 
 const CATEGORIES: { key: string; icon: React.ElementType }[] = [
   { key: 'bug', icon: Bug },

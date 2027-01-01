@@ -33,6 +33,12 @@ export function SnipEditor({
   const [drag, setDrag] = useState<Rect | null>(null);
   const [busy, setBusy] = useState(false);
   const startRef = useRef<{ x: number; y: number } | null>(null);
+  const [imgDims, setImgDims] = useState<{
+    width: number;
+    height: number;
+    naturalWidth: number;
+    naturalHeight: number;
+  } | null>(null);
 
   const toNatural = (clientX: number, clientY: number): { x: number; y: number } => {
     const el = imgRef.current;
@@ -69,11 +75,9 @@ export function SnipEditor({
 
   // Scale a natural rect to the preview element's CSS box for the overlay.
   const toDisplay = (r: Rect): React.CSSProperties => {
-    const el = imgRef.current;
-    if (!el) return { display: 'none' };
-    const rect = el.getBoundingClientRect();
-    const sx = rect.width / el.naturalWidth;
-    const sy = rect.height / el.naturalHeight;
+    if (!imgDims || imgDims.naturalWidth === 0 || imgDims.naturalHeight === 0) return { display: 'none' };
+    const sx = imgDims.width / imgDims.naturalWidth;
+    const sy = imgDims.height / imgDims.naturalHeight;
     return { left: r.x * sx, top: r.y * sy, width: r.w * sx, height: r.h * sy };
   };
 
@@ -134,6 +138,23 @@ export function SnipEditor({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onCancel]);
+
+  useEffect(() => {
+    const el = imgRef.current;
+    if (!el) return;
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      setImgDims({
+        width: rect.width,
+        height: rect.height,
+        naturalWidth: el.naturalWidth,
+        naturalHeight: el.naturalHeight,
+      });
+    };
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const tools: { id: Tool; icon: React.ElementType; label: string }[] = [
     { id: 'crop', icon: Crop, label: t('feedback.snip.crop') },

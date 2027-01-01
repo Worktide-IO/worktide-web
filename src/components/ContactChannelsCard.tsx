@@ -57,6 +57,7 @@ export function ContactChannelsCard({ contactIri }: Props) {
     setSocials(members<SocialRow>(s.data));
   }, [contactIri]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount/param change; the setState calls run after the awaited request
   useEffect(() => { void reload(); }, [reload]);
 
   const run = async (fn: () => Promise<unknown>) => {

@@ -20,7 +20,7 @@ import {
   type FeedbackDetail,
   type FeedbackTicket,
 } from '@/lib/feedback';
-import { openFeedback } from '@/components/feedback/FeedbackWidget';
+import { openFeedback } from '@/lib/feedbackEvents';
 
 const CATEGORY_KEYS = ['bug', 'feature', 'ui_ux'] as const;
 const STATUS_KEYS = ['new', 'triaged', 'planned', 'in_progress', 'done', 'declined'] as const;
@@ -43,6 +43,7 @@ export function FeedbackBoardPage() {
   }, [category, status, t]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load() flips the loading flag for this async list refresh
     load();
   }, [load]);
 
@@ -181,16 +182,20 @@ function FeedbackDetailSheet({
 }) {
   const { t } = useTranslation();
   const [detail, setDetail] = useState<FeedbackDetail | null>(null);
+  const [syncedId, setSyncedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
 
+  // Switching to another item: show the spinner from the first render on.
+  if (id !== syncedId) {
+    setSyncedId(id);
+    if (!id) setDetail(null);
+    else setLoading(true);
+  }
+
   useEffect(() => {
-    if (!id) {
-      setDetail(null);
-      return;
-    }
-    setLoading(true);
+    if (!id) return;
     feedbackApi
       .get(id)
       .then(setDetail)

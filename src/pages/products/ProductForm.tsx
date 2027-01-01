@@ -701,15 +701,21 @@ function FeatureEditDialog({
   const [desc, setDesc] = useState(feature.description ?? '');
   const [kind, setKind] = useState<string>(feature.kind ?? 'new');
   const { mutate: update, mutation: updateMut } = useUpdate();
+  const [lastOpen, setLastOpen] = useState(open);
+  const [lastFeature, setLastFeature] = useState(feature);
 
-  useEffect(() => {
-    if (open) {
+  if (open) {
+    if (lastOpen !== open || lastFeature !== feature) {
+      setLastOpen(open);
+      setLastFeature(feature);
       setName(feature.name ?? '');
       setIcon(feature.icon ?? '');
       setDesc(feature.description ?? '');
       setKind(feature.kind ?? 'new');
     }
-  }, [open, feature]);
+  } else if (lastOpen !== open) {
+    setLastOpen(open);
+  }
 
   const submit = () => {
     if (!name.trim()) return;

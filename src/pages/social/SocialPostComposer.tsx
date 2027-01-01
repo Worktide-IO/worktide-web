@@ -13,7 +13,7 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
@@ -119,17 +119,18 @@ export function SocialPostComposer(props: Mode) {
   const [preview, setPreview] = useState<PreviewResult | null>(null);
 
   // Hydrate the form once the post loads (edit mode).
-  useEffect(() => {
-    if (post) {
-      setBody(post.body ?? '');
-      setScheduledAt(toLocalInput(post.scheduledAt));
-    }
-  }, [post]);
+  const [lastPost, setLastPost] = useState<typeof post | null>(null);
+  if (post && post !== lastPost) {
+    setLastPost(post);
+    setBody(post.body ?? '');
+    setScheduledAt(toLocalInput(post.scheduledAt));
+  }
 
   // Hydrate target toggles from persisted targets (edit mode).
-  useEffect(() => {
-    const rows = targetRows?.data;
-    if (!rows) return;
+  const [lastTargetRows, setLastTargetRows] = useState<typeof targetRows | null>(null);
+  const rows = targetRows?.data;
+  if (rows && targetRows !== lastTargetRows) {
+    setLastTargetRows(targetRows);
     setTargets((prev) => {
       const next = { ...prev };
       for (const t of rows) {
@@ -147,7 +148,7 @@ export function SocialPostComposer(props: Mode) {
       }
       return next;
     });
-  }, [targetRows]);
+  }
 
   const status = (post?.status ?? 'draft') as SocialPostStatus;
   const locked = isEdit && ['publishing', 'published'].includes(status);

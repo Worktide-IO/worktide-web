@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -96,9 +96,10 @@ export function MuteRulesManager({ onOpenChange: onOpenChangeProp }: Props) {
     }
   }, [t]);
 
-  useEffect(() => {
-    if (open) loadRules();
-  }, [open, loadRules]);
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next) void loadRules();
+  };
 
   const resetForm = () => {
     setEditingId(null);
@@ -183,7 +184,7 @@ export function MuteRulesManager({ onOpenChange: onOpenChangeProp }: Props) {
   };
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetTrigger asChild>
         <Button variant="outline" size="sm" className="gap-1.5">
           <BellOff className="size-4" />

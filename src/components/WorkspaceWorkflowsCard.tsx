@@ -1,7 +1,7 @@
 import { useInvalidate, useList } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Loader2, Pencil, Plus, ShieldCheck, Trash2, Workflow } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import type { TaskStatusJsonld } from '@/api/types/taskStatus/Jsonld';
@@ -314,17 +314,17 @@ function TransitionDialog(props: DialogProps) {
   const [label, setLabel] = useState(initial?.label ?? '');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (isEdit && props.transition) {
-      setTracker(props.transition.tracker ?? BASELINE);
-      setFromStatus(props.transition.fromStatus ?? '');
-      setToStatus(props.transition.toStatus ?? '');
-      const ar = props.transition.allowedRoles;
-      setRoleMode(ar === undefined || ar === null ? 'any' : ar.length === 0 ? 'none' : 'specific');
-      setSelectedRoles(ar ?? []);
-      setLabel(props.transition.label ?? '');
-    }
-  }, [isEdit, props]);
+  const [syncedFrom, setSyncedFrom] = useState<unknown>(null);
+  if (isEdit && props.transition && syncedFrom !== props.transition) {
+    setSyncedFrom(props.transition);
+    setTracker(props.transition.tracker ?? BASELINE);
+    setFromStatus(props.transition.fromStatus ?? '');
+    setToStatus(props.transition.toStatus ?? '');
+    const ar = props.transition.allowedRoles;
+    setRoleMode(ar === undefined || ar === null ? 'any' : ar.length === 0 ? 'none' : 'specific');
+    setSelectedRoles(ar ?? []);
+    setLabel(props.transition.label ?? '');
+  }
 
   const submit = async () => {
     if (!fromStatus || !toStatus) {
