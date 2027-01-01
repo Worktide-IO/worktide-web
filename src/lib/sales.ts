@@ -70,6 +70,10 @@ export type SalesDocumentJsonld = HydraItemBaseSchema & {
   sentAt?: string | null;
   /** Set once the XRechnung is archived (e-invoice module). */
   einvoiceChecksum?: string | null;
+  /** Receivables (E4): still owed (+) or owed back (−); null when not a receivable. */
+  openMinor?: number | null;
+  /** Day the receivable was settled; null while open. */
+  settledOn?: string | null;
 };
 
 export type SalesLineJsonld = HydraItemBaseSchema & {

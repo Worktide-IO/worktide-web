@@ -21,6 +21,7 @@ import { apiErrorText } from '@/lib/erpSettings';
 import { formatDate } from '@/lib/intl';
 import { useWorkspaceModules } from '@/lib/modules';
 import { formatMoney } from '@/lib/money';
+import { PAYMENT_STATE_BADGE, paymentState } from '@/lib/payments';
 import type { Row } from '@/lib/refine';
 import {
   CREATABLE_TYPES,
@@ -43,6 +44,7 @@ export function SalesDocumentsListPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { isEnabled, isLoading: modulesLoading } = useWorkspaceModules();
+  const paymentsOn = isEnabled('payments');
   const { allowed: canCreate, isLoading: rightsLoading } = useCapability('sales_document.create');
   const [type, setType] = useState<SalesDocumentType | 'all'>('all');
   const [status, setStatus] = useState<SalesDocumentStatus | 'all'>('all');
@@ -155,7 +157,7 @@ export function SalesDocumentsListPage() {
                   <TableHead>{t('sales.customer')}</TableHead>
                   <TableHead className="w-28">{t('sales.date')}</TableHead>
                   <TableHead className="w-32 text-right">{t('sales.gross')}</TableHead>
-                  <TableHead className="w-28">{t('sales.status')}</TableHead>
+                  <TableHead className="w-44">{t('sales.status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -171,7 +173,12 @@ export function SalesDocumentsListPage() {
                     <TableCell>{formatDate(d.documentDate)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatMoney(d.grossMinor, d.currency)}</TableCell>
                     <TableCell>
-                      <Badge variant={STATUS_BADGE[d.status]}>{t(`sales.status_${d.status}`)}</Badge>
+                      <div className="flex flex-wrap gap-1">
+                        <Badge variant={STATUS_BADGE[d.status]}>{t(`sales.status_${d.status}`)}</Badge>
+                        {paymentsOn && d.status === 'posted' && paymentState(d) ? (
+                          <Badge variant={PAYMENT_STATE_BADGE[paymentState(d)!]}>{t(`payments.state_${paymentState(d)}`)}</Badge>
+                        ) : null}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

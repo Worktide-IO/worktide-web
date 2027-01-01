@@ -34,6 +34,8 @@ import { apiErrorText, usePaymentTerms, useTaxCodes, type TaxCodeJsonld } from '
 import { formatDate, formatDateTime, intlLocale } from '@/lib/intl';
 import { formatMoney } from '@/lib/money';
 import type { Row } from '@/lib/refine';
+import { DocumentPaymentsCard } from '@/pages/payments/DocumentPaymentsCard';
+
 import { SendDocumentDialog } from './SendDocumentDialog';
 import {
   cancelDocument,
@@ -87,6 +89,7 @@ export function SalesDocumentEditPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<'post' | 'cancel' | 'delete' | null>(null);
   const [sendOpen, setSendOpen] = useState(false);
+  const [paymentCount, setPaymentCount] = useState(0);
   const { rows: taxCodes } = useTaxCodes(true);
   const { rows: paymentTerms } = usePaymentTerms(true);
   const { allowed: canCreate, isLoading: createLoading } = useCapability('sales_document.create');
@@ -236,7 +239,9 @@ export function SalesDocumentEditPage() {
     ? t('sales.no_cancel_right')
     : doc.type === 'cancellation'
       ? t('sales.cancellation_final')
-      : undefined;
+      : paymentCount > 0
+        ? t('payments.cancel_has_payments')
+        : undefined;
   const convertInto = suggestions?.convertInto ?? [];
 
   return (
@@ -439,6 +444,8 @@ export function SalesDocumentEditPage() {
           ) : null}
         </CardContent>
       </Card>
+
+      {!draft ? <DocumentPaymentsCard doc={doc} onChanged={load} onAllocationCount={setPaymentCount} /> : null}
 
       {doc.contentHash ? (
         <p className="text-xs text-muted-foreground" title={doc.contentHash}>
