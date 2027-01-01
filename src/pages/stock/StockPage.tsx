@@ -127,7 +127,10 @@ export function StockPage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
         <Card>
           <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
-            <CardTitle className="text-base">{t('stock.list_title')}</CardTitle>
+            <div>
+              <CardTitle className="text-base">{t('stock.list_title')}</CardTitle>
+              <p className="mt-1 max-w-2xl text-xs text-muted-foreground">{t('stock.reserved_hint')}</p>
+            </div>
             <div className="relative w-64">
               <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
               <Input className="pl-8" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('stock.search')} aria-label={t('stock.search')} />
@@ -149,6 +152,8 @@ export function StockPage() {
                       </TableHead>
                     ))}
                     <TableHead className="text-right">{t('stock.total')}</TableHead>
+                    <TableHead className="text-right">{t('stock.reserved')}</TableHead>
+                    <TableHead className="text-right">{t('stock.available')}</TableHead>
                     <TableHead className="w-0" />
                   </TableRow>
                 </TableHeader>
@@ -169,6 +174,8 @@ export function StockPage() {
                       <TableCell className="text-right font-medium tabular-nums">
                         {formatQuantity(r.total)} <span className="text-xs font-normal text-muted-foreground">{t(`unit.${r.unit}`, { defaultValue: r.unit })}</span>
                       </TableCell>
+                      <TableCell className="text-right tabular-nums">{formatQuantity(r.reserved)}</TableCell>
+                      <AvailableCell value={r.available} />
                       <TableCell>
                         <Button size="sm" variant="ghost" disabled={!canBook} title={canBook ? undefined : t('stock.no_right')} onClick={() => setBooking({ kind: 'receipt', row: r })} aria-label={t('stock.receipt_for', { name: r.name })}>
                           <PackagePlus className="size-4" />
@@ -308,5 +315,17 @@ function WarehouseDialog({ warehouse, onClose, onSaved }: { warehouse: Partial<W
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Available stock; below zero it is a back order, said in words and not only in red. */
+function AvailableCell({ value }: { value: string }) {
+  const { t } = useTranslation();
+  const short = value.startsWith('-');
+  return (
+    <TableCell className={`text-right tabular-nums ${short ? 'font-medium text-destructive' : ''}`}>
+      {formatQuantity(value)}
+      {short ? <span className="ml-1 text-xs">({t('stock.backorder')})</span> : null}
+    </TableCell>
   );
 }

@@ -37,6 +37,10 @@ export type StockRow = {
   sku: string | null;
   unit: string;
   total: string;
+  /** What posted orders still have open. */
+  reserved: string;
+  /** total − reserved; negative = back order. */
+  available: string;
   /** warehouse IRI → level */
   levels: Record<string, string>;
 };
@@ -84,6 +88,12 @@ export async function saveWarehouse(w: Partial<Warehouse>): Promise<Warehouse> {
   }
   const r = await api.post<Warehouse>('/warehouses', { ...body, workspace: wsIri() });
   return r.data;
+}
+
+/** The overview row of one article: total, reserved, available. */
+export async function fetchStockRow(productIri: string): Promise<StockRow | null> {
+  const r = await api.get<{ member: StockRow[] }>('/stock_overview', { params: { workspace: wsId(), product: productIri, itemsPerPage: 1 } });
+  return r.data.member[0] ?? null;
 }
 
 export async function fetchStockOverview(q: string, page: number, itemsPerPage = 50): Promise<{ member: StockRow[]; totalItems: number }> {

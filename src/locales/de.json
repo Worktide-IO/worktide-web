@@ -4119,5 +4119,13 @@
   "stock.reason_return": "Retoure",
   "stock.reason_transfer": "Umlagerung",
   "stock.reason_adjustment": "Korrektur",
-  "stock.reason_stocktake": "Inventur"
+  "stock.reason_stocktake": "Inventur",
+  "stock.reserved": "Reserviert",
+  "stock.available": "Verfügbar",
+  "stock.reserved_hint": "Reserviert ist, was gebuchte Aufträge noch offen haben. Verfügbar ist der Bestand abzüglich dieser Reservierungen; ein negativer Wert ist ein Rückstand.",
+  "stock.backorder": "Rückstand",
+  "sales.field_warehouse": "Lager",
+  "sales.warehouse_default": "Standardlager",
+  "sales.warehouse_hint_delivery_note": "Beim Buchen gehen die Artikel mit Lagerführung aus diesem Lager.",
+  "sales.warehouse_hint_invoice": "Beim Buchen gehen Artikel mit Lagerführung aus diesem Lager, soweit kein Lieferschein sie schon ausgebucht hat."
 }

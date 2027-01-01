@@ -17,7 +17,7 @@ import { formatDate } from '@/lib/intl';
 import { useWorkspaceModules } from '@/lib/modules';
 import type { Row } from '@/lib/refine';
 import { useCapability } from '@/lib/sales';
-import { BOOKING_KINDS, capabilityFor, fetchLevels, fetchMovements, fetchWarehouses, formatQuantity, type BookingKind, type StockLevel, type StockMovement, type Warehouse } from '@/lib/stock';
+import { BOOKING_KINDS, capabilityFor, fetchLevels, fetchMovements, fetchStockRow, fetchWarehouses, formatQuantity, type BookingKind, type StockLevel, type StockMovement, type StockRow, type Warehouse } from '@/lib/stock';
 
 import { StockBookingDialog } from '../stock/StockBookingDialog';
 
@@ -39,6 +39,7 @@ export function ProductStockCard({ product, onChange }: { product: Row<ProductJs
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [movements, setMovements] = useState<StockMovement[] | null>(null);
   const [levels, setLevels] = useState<StockLevel[]>([]);
+  const [row, setRow] = useState<StockRow | null>(null);
   const [booking, setBooking] = useState<BookingKind | null>(null);
   const [switching, setSwitching] = useState(false);
   const tracked = Boolean(product.stockTracked);
@@ -49,6 +50,7 @@ export function ProductStockCard({ product, onChange }: { product: Row<ProductJs
     if (!tracked) return;
     fetchMovements(product['@id']).then(setMovements).catch(() => setMovements([]));
     fetchLevels(product['@id']).then(setLevels).catch(() => setLevels([]));
+    fetchStockRow(product['@id']).then(setRow).catch(() => setRow(null));
   }, [on, tracked, product]);
   useEffect(load, [load]);
 
@@ -88,8 +90,21 @@ export function ProductStockCard({ product, onChange }: { product: Row<ProductJs
           <Label htmlFor="stock-tracked">{t('stock.track')}</Label>
           {!canEdit ? <span className="text-sm text-muted-foreground">{t('stock.track_no_right')}</span> : null}
           {tracked ? (
-            <span className="ml-auto text-sm">
-              {t('stock.total')}: <span className="font-medium tabular-nums">{formatQuantity(product.stockQty)}</span> {unit}
+            <span className="ml-auto flex flex-wrap gap-x-4 text-sm">
+              <span>
+                {t('stock.total')}: <span className="font-medium tabular-nums">{formatQuantity(row?.total ?? product.stockQty)}</span> {unit}
+              </span>
+              {row ? (
+                <>
+                  <span title={t('stock.reserved_hint')}>
+                    {t('stock.reserved')}: <span className="font-medium tabular-nums">{formatQuantity(row.reserved)}</span>
+                  </span>
+                  <span className={row.available.startsWith('-') ? 'text-destructive' : undefined}>
+                    {t('stock.available')}: <span className="font-medium tabular-nums">{formatQuantity(row.available)}</span>
+                    {row.available.startsWith('-') ? ` (${t('stock.backorder')})` : null}
+                  </span>
+                </>
+              ) : null}
             </span>
           ) : null}
         </div>

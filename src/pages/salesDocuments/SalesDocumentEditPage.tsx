@@ -32,6 +32,8 @@ import type { ProductJsonld } from '@/lib/catalog';
 import { apiErrorText, usePaymentTerms, useTaxCodes, type TaxCodeJsonld } from '@/lib/erpSettings';
 import { formatDate, formatDateTime, intlLocale } from '@/lib/intl';
 import { formatMoney } from '@/lib/money';
+import { useWorkspaceModules } from '@/lib/modules';
+import { fetchWarehouses, type Warehouse } from '@/lib/stock';
 import type { Row } from '@/lib/refine';
 import { DocumentPaymentsCard } from '@/pages/payments/DocumentPaymentsCard';
 
@@ -91,6 +93,13 @@ export function SalesDocumentEditPage() {
   const [paymentCount, setPaymentCount] = useState(0);
   const { rows: taxCodes } = useTaxCodes(true);
   const { rows: paymentTerms } = usePaymentTerms(true);
+  const { isEnabled } = useWorkspaceModules();
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const inventory = isEnabled('inventory');
+  useEffect(() => {
+    if (!inventory) return;
+    fetchWarehouses().then(setWarehouses).catch(() => setWarehouses([]));
+  }, [inventory]);
   const { allowed: canCreate, isLoading: createLoading } = useCapability('sales_document.create');
   const { allowed: canPost, isLoading: postLoading } = useCapability('sales_document.post');
   const { allowed: canCancel, isLoading: cancelLoading } = useCapability('sales_document.cancel');
@@ -358,6 +367,8 @@ export function SalesDocumentEditPage() {
           doc={doc}
           editable={editable}
           paymentTerms={paymentTerms.filter((p) => p.active || p['@id'] === doc.paymentTerm)}
+          // Only documents that move goods, and only with a choice to make.
+          warehouses={inventory && (doc.type === 'delivery_note' || doc.type === 'invoice') ? warehouses.filter((w) => w.active || w['@id'] === doc.warehouse) : []}
           onSaved={load}
         />
         <AddressCard key={`a-${doc.status}-${doc.customer}`} doc={doc} editable={editable} onSaved={load} />
@@ -531,11 +542,13 @@ function HeaderCard({
   doc,
   editable,
   paymentTerms,
+  warehouses,
   onSaved,
 }: {
   doc: Doc;
   editable: boolean;
   paymentTerms: { '@id'?: string; name: string }[];
+  warehouses: Warehouse[];
   onSaved: () => void;
 }) {
   const { t } = useTranslation();
@@ -543,6 +556,7 @@ function HeaderCard({
     () => ({
       customer: doc.customer,
       paymentTerm: doc.paymentTerm ?? null,
+      warehouse: doc.warehouse ?? null,
       ...Object.fromEntries(HEADER_FIELDS.map((k) => [k, (doc[k] as string | null | undefined)?.slice(0, DATE_FIELDS.includes(k) ? 10 : undefined) ?? ''])),
     }),
     [doc],
@@ -597,6 +611,7 @@ function HeaderCard({
       ['paymentTerm', doc.prepaidAt ? null : doc.paymentTermText],
       ['subject', doc.subject],
       ['customerReference', doc.customerReference],
+      ['warehouse', doc.warehouse ? (warehouses.find((w) => w['@id'] === doc.warehouse)?.name ?? null) : null],
     ];
     return (
       <Card className="lg:col-span-2">
@@ -660,6 +675,26 @@ function HeaderCard({
               </SelectContent>
             </Select>
           </div>
+          {warehouses.length > 1 || (warehouses.length === 1 && doc.warehouse) ? (
+            <div className="space-y-1">
+              <Label>{t('sales.field_warehouse')}</Label>
+              <Select value={form.warehouse ?? 'default'} onValueChange={(v) => setForm((f) => ({ ...f, warehouse: v === 'default' ? null : v }))}>
+                <SelectTrigger aria-label={t('sales.field_warehouse')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="default">{t('sales.warehouse_default')}</SelectItem>
+                  {warehouses.map((w) => (
+                    <SelectItem key={w['@id']} value={w['@id']}>
+                      {w.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">{t(doc.type === 'invoice' ? 'sales.warehouse_hint_invoice' : 'sales.warehouse_hint_delivery_note')}</p>
+              {errors.warehouse ? <p className="text-xs text-destructive">{errors.warehouse}</p> : null}
+            </div>
+          ) : null}
           {doc.type === 'invoice' ? (
             <>
               {field('prepaidAt', 'date')}

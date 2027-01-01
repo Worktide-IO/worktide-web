@@ -51,6 +51,8 @@ export type SalesDocumentJsonld = HydraItemBaseSchema & {
   prepaidVia?: string | null;
   currency: string;
   paymentTerm?: string | null;
+  /** Where delivery notes and invoices book tracked goods out from (E5c); empty = default warehouse. */
+  warehouse?: string | null;
   billingAddress?: Address | null;
   shippingAddress?: Address | null;
   subject?: string | null;

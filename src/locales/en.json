@@ -4119,5 +4119,13 @@
   "stock.reason_return": "Return",
   "stock.reason_transfer": "Transfer",
   "stock.reason_adjustment": "Correction",
-  "stock.reason_stocktake": "Stocktake"
+  "stock.reason_stocktake": "Stocktake",
+  "stock.reserved": "Reserved",
+  "stock.available": "Available",
+  "stock.reserved_hint": "Reserved is what posted orders still have open. Available is stock minus those reservations; a negative value is a back order.",
+  "stock.backorder": "Back order",
+  "sales.field_warehouse": "Warehouse",
+  "sales.warehouse_default": "Default warehouse",
+  "sales.warehouse_hint_delivery_note": "When posted, tracked articles leave from this warehouse.",
+  "sales.warehouse_hint_invoice": "When posted, tracked articles leave from this warehouse unless a delivery note already booked them out."
 }
