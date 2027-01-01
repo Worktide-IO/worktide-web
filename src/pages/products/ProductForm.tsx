@@ -61,6 +61,7 @@ import { LocalizedFields, type TranslationsMap } from '@/components/LocalizedFie
 import { TagPicker } from '@/components/TagPicker';
 import { TagSuggestButton } from '@/components/TagSuggestButton';
 import { useSupportedLanguages } from '@/lib/languages';
+import { ProductAttributeValuesCard } from './ProductAttributeValuesCard';
 
 type Mode = { action: 'create' } | { action: 'edit'; id: string };
 
@@ -291,6 +292,7 @@ export function ProductForm(props: Mode) {
       {isEdit && type === 'service' ? (
         <p className="text-sm text-muted-foreground">{t('product_form.services_versionless')}</p>
       ) : null}
+      {isEdit ? <ProductAttributeValuesCard productId={props.id} /> : null}
       {isEdit ? <ProductMarketingCard productId={props.id} /> : null}
     </div>
   );
