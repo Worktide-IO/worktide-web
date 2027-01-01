@@ -26,6 +26,11 @@ export type TimeEntryJsonld = (HydraItemBaseSchema & {
     */
     isBilled?: boolean;
     /**
+     * @description Invoice line the entry is billed on (billing run); frozen while set.
+     * @type string,null, iri-reference
+    */
+    readonly invoiceLine?: string | null;
+    /**
      * @type string,null, iri-reference
     */
     task?: string | null;

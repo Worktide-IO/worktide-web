@@ -23,6 +23,10 @@ export type ProductJsonld = HydraItemBaseSchema & {
   status?: ProductStatus;
   description?: string | null;
   category?: string | null;
+  sku?: string | null;
+  /** List price in minor units of `currency`. */
+  priceCents?: number | null;
+  currency?: string | null;
   /** IRI of the owning workspace. */
   workspace?: string;
   /** IRI of the newest version. */

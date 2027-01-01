@@ -96,6 +96,27 @@ const CAP_GROUPS: { label: string; caps: { key: Capability; label: string; hint?
     ],
   },
   {
+    label: 'perm.group_erp',
+    caps: [
+      { key: 'catalog.manage', label: 'perm.cap.catalog_manage' },
+      { key: 'catalog.manage_attributes', label: 'perm.cap.catalog_manage_attributes', hint: 'perm.hint.catalog_manage_attributes' },
+      { key: 'sales_document.create', label: 'perm.cap.sales_document_create' },
+      { key: 'sales_document.post', label: 'perm.cap.sales_document_post', hint: 'perm.hint.sales_document_post' },
+      { key: 'sales_document.cancel', label: 'perm.cap.sales_document_cancel' },
+      { key: 'incoming_invoice.capture', label: 'perm.cap.incoming_invoice_capture' },
+      { key: 'incoming_invoice.approve', label: 'perm.cap.incoming_invoice_approve', hint: 'perm.hint.incoming_invoice_approve' },
+      { key: 'hourly_rate.manage', label: 'perm.cap.hourly_rate_manage', hint: 'perm.hint.hourly_rate_manage' },
+      { key: 'billing_run.execute', label: 'perm.cap.billing_run_execute', hint: 'perm.hint.billing_run_execute' },
+      { key: 'payment.manage', label: 'perm.cap.payment_manage' },
+      { key: 'accounting.export', label: 'perm.cap.accounting_export' },
+      { key: 'inventory.book', label: 'perm.cap.inventory_book' },
+      { key: 'inventory.adjust', label: 'perm.cap.inventory_adjust' },
+      { key: 'purchasing.create', label: 'perm.cap.purchasing_create' },
+      { key: 'purchasing.approve', label: 'perm.cap.purchasing_approve' },
+      { key: 'commerce.manage', label: 'perm.cap.commerce_manage' },
+    ],
+  },
+  {
     label: 'perm.group_communication',
     caps: [
       { key: 'file.upload', label: 'perm.cap.file_upload' },

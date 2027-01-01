@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Save, Trash2 } from 'lucide-react';
 import { Controller, type FieldValues } from 'react-hook-form';
 import { useNavigate } from 'react-router';
+import { toast } from 'sonner';
 
 import type { CustomerJsonld } from '@/api/types/customer/Jsonld';
 import type { Row } from '@/lib/refine';
@@ -23,6 +24,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { usePaymentTerms } from '@/lib/erpSettings';
+import { useWorkspaceModules } from '@/lib/modules';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -52,7 +55,16 @@ type CustomerFormValues = Row<CustomerJsonld> & {
   lastName?: string | null;
   isCustomer?: boolean | null;
   isVendor?: boolean | null;
+  supplierNumber?: string | null;
+  taxNumber?: string | null;
+  leitwegId?: string | null;
+  defaultCurrency?: string | null;
+  paymentTerm?: string | null;
+  supplierPaymentTerm?: string | null;
 };
+
+/** Radix Select cannot hold an empty value; this stands for "not set" (null in the API). */
+const NONE = '__none';
 
 type Props = Mode & {
   /**
@@ -74,13 +86,25 @@ export function CustomerForm(props: Props) {
     control,
     watch,
     handleSubmit,
-    formState: { isSubmitting },
+    formState: { isSubmitting, errors },
   } = useForm<CustomerFormValues>({
     refineCoreProps: {
       resource: 'customers',
       action: props.action,
       id: props.action === 'edit' ? props.id : undefined,
       redirect: 'list',
+      // Field errors are set by @refinedev/react-hook-form from the API's
+      // violations (see dataProvider.withFieldErrors); this says that it failed.
+      onMutationError: (err) => {
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        toast.error(
+          status === 422
+            ? t('customer_form.save_invalid')
+            : status === 403
+              ? t('toast.no_permission')
+              : t('toast.could_not_save'),
+        );
+      },
     },
     defaultValues: {
       isCompany: true,
@@ -91,14 +115,31 @@ export function CustomerForm(props: Props) {
     } as Partial<Row<CustomerJsonld>> as FieldValues,
   });
 
+  const fieldError = (name: string) => (errors as Record<string, { message?: string } | undefined>)[name]?.message;
   const isLoading = props.action === 'edit' && query?.isLoading;
   const current = query?.data?.data;
   const isCompany = watch('isCompany') ?? true;
+  const isVendor = watch('isVendor') ?? false;
+  const isCustomer = watch('isCustomer') ?? true;
+  const { isEnabled } = useWorkspaceModules();
+  const termsOn = isEnabled('sales') || isEnabled('purchasing');
+  const { rows: terms } = usePaymentTerms(termsOn);
+  const termFields: ('paymentTerm' | 'supplierPaymentTerm')[] = [
+    ...(isCustomer ? (['paymentTerm'] as const) : []),
+    ...(isVendor ? (['supplierPaymentTerm'] as const) : []),
+  ];
+  const termOptions = (selected: string | null | undefined) =>
+    terms.filter((term) => term.active || term['@id'] === selected);
 
   return (
     <form
       onSubmit={handleSubmit((values) => {
         const v = { ...values };
+        for (const key of ['customerNumber', 'supplierNumber', 'taxNumber', 'vatId', 'leitwegId'] as const) {
+          if (typeof v[key] === 'string' && v[key].trim() === '') {
+            v[key] = null;
+          }
+        }
         if (!v.isCompany) {
           // Persons: derive the display name from Vor-/Nachname; drop company-only fields.
           const fn = (v.firstName ?? '').trim();
@@ -106,6 +147,7 @@ export function CustomerForm(props: Props) {
           v.name = [ln, fn].filter(Boolean).join(', ') || fn || ln;
           v.legalName = null;
           v.vatId = null;
+          v.leitwegId = null;
         } else {
           v.firstName = null;
           v.lastName = null;
@@ -211,19 +253,27 @@ export function CustomerForm(props: Props) {
               {isCompany ? (
                 <>
                   <Field
-                    id="name"
+                    id="name" error={fieldError('name')}
                     label={t('customer_form.field_company_name')}
                     required
                     {...register('name', { required: t('customer_form.required') })}
                   />
-                  <Field id="legalName" label={t('customer_form.field_legal_name')} {...register('legalName')} />
-                  <Field id="vatId" label={t('customer_form.field_vat_id')} {...register('vatId')} />
+                  <Field id="legalName" error={fieldError('legalName')} label={t('customer_form.field_legal_name')} {...register('legalName')} />
+                  <Field id="vatId" error={fieldError('vatId')} label={t('customer_form.field_vat_id')} {...register('vatId')} />
+                  <Field
+                    id="leitwegId"
+                    error={fieldError('leitwegId')}
+                    label={t('customer_form.field_leitweg_id')}
+                    placeholder="991-01234-44"
+                    title={t('customer_form.leitweg_id_hint')}
+                    {...register('leitwegId')}
+                  />
                 </>
               ) : (
                 <div className="grid grid-cols-2 gap-4">
-                  <Field id="firstName" label={t('customer_form.field_first_name')} {...register('firstName')} />
+                  <Field id="firstName" error={fieldError('firstName')} label={t('customer_form.field_first_name')} {...register('firstName')} />
                   <Field
-                    id="lastName"
+                    id="lastName" error={fieldError('lastName')}
                     label={t('customer_form.field_last_name')}
                     required
                     {...register('lastName', { required: t('customer_form.required') })}
@@ -246,17 +296,17 @@ export function CustomerForm(props: Props) {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <Field id="email" label="Email" type="email" {...register('email')} />
-                <Field id="phone" label={t('customer_form.field_phone')} {...register('phone')} />
+                <Field id="email" error={fieldError('email')} label="Email" type="email" {...register('email')} />
+                <Field id="phone" error={fieldError('phone')} label={t('customer_form.field_phone')} {...register('phone')} />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <Field
-                  id="invoiceEmail"
+                  id="invoiceEmail" error={fieldError('invoiceEmail')}
                   label={t('customer_form.field_invoice_email')}
                   type="email"
                   {...register('invoiceEmail')}
                 />
-                <Field id="website" label="Website" type="url" {...register('website')} />
+                <Field id="website" error={fieldError('website')} label="Website" type="url" {...register('website')} />
               </div>
             </CardContent>
           </Card>
@@ -347,14 +397,14 @@ export function CustomerForm(props: Props) {
               <CardTitle>{t('customer_form.section_address')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <Field id="addressLine1" label={t('customer_form.field_address')} {...register('addressLine1')} />
-              <Field id="addressLine2" label={t('customer_form.field_address2')} {...register('addressLine2')} />
+              <Field id="addressLine1" error={fieldError('addressLine1')} label={t('customer_form.field_address')} {...register('addressLine1')} />
+              <Field id="addressLine2" error={fieldError('addressLine2')} label={t('customer_form.field_address2')} {...register('addressLine2')} />
               <div className="grid grid-cols-3 gap-4">
-                <Field id="zip" label={t('customer_form.field_zip')} {...register('zip')} />
-                <Field id="city" label={t('customer_form.field_city')} className="col-span-2" {...register('city')} />
+                <Field id="zip" error={fieldError('zip')} label={t('customer_form.field_zip')} {...register('zip')} />
+                <Field id="city" error={fieldError('city')} label={t('customer_form.field_city')} className="col-span-2" {...register('city')} />
               </div>
               <Field
-                id="country"
+                id="country" error={fieldError('country')}
                 label={t('customer_form.field_country')}
                 maxLength={2}
                 {...register('country')}
@@ -374,6 +424,78 @@ export function CustomerForm(props: Props) {
               />
             </CardContent>
           </Card>
+
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>{t('customer_form.section_accounting')}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                {isCustomer ? (
+                  <Field id="customerNumber" error={fieldError('customerNumber')} label={t('customer_form.field_debtor_number')} {...register('customerNumber')} />
+                ) : null}
+                {isVendor ? (
+                  <Field id="supplierNumber" error={fieldError('supplierNumber')} label={t('customer_form.field_creditor_number')} {...register('supplierNumber')} />
+                ) : null}
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <Field id="taxNumber" error={fieldError('taxNumber')} label={t('customer_form.field_tax_number')} {...register('taxNumber')} />
+                <div className="space-y-1.5">
+                  <Label htmlFor="defaultCurrency">{t('customer_form.field_currency')}</Label>
+                  <Controller
+                    name="defaultCurrency"
+                    control={control}
+                    render={({ field }) => (
+                      <Select value={field.value ?? NONE} onValueChange={(v) => field.onChange(v === NONE ? null : v)}>
+                        <SelectTrigger id="defaultCurrency">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={NONE}>{t('customer_form.currency_workspace')}</SelectItem>
+                          {['EUR', 'CHF'].map((c) => (
+                            <SelectItem key={c} value={c}>
+                              {c}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </div>
+              </div>
+              {termsOn ? (
+                <div className="grid grid-cols-2 gap-4">
+                  {termFields.map((name) => (
+                    <div key={name} className="space-y-1.5">
+                      <Label htmlFor={name}>{t(`customer_form.field_${name}`)}</Label>
+                      <Controller
+                        name={name}
+                        control={control}
+                        render={({ field }) => (
+                          <Select value={field.value ?? NONE} onValueChange={(v) => field.onChange(v === NONE ? null : v)}>
+                            <SelectTrigger id={name}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={NONE}>{t('customer_form.payment_term_default')}</SelectItem>
+                              {termOptions(field.value).map((term) => (
+                                <SelectItem key={term['@id']} value={term['@id'] ?? ''}>
+                                  {term.name}
+                                  {term.active ? '' : ` (${t('customer_form.payment_term_inactive')})`}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">{t('customer_form.payment_terms_need_module')}</p>
+              )}
+            </CardContent>
+          </Card>
         </div>
       )}
 
@@ -389,14 +511,20 @@ function Field({
   label,
   required,
   className,
+  error,
   ...rest
-}: React.InputHTMLAttributes<HTMLInputElement> & { label: string; id: string }) {
+}: React.InputHTMLAttributes<HTMLInputElement> & { label: string; id: string; error?: string }) {
   return (
     <div className={`space-y-1.5 ${className ?? ''}`}>
       <Label htmlFor={id}>
         {label} {required ? <span className="text-destructive">*</span> : null}
       </Label>
-      <Input id={id} {...rest} />
+      <Input id={id} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} {...rest} />
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

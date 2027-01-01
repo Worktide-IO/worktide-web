@@ -31,6 +31,8 @@ import { AccessTokensPage } from '@/pages/access-tokens/AccessTokensPage';
 import { DocumentsPage } from '@/pages/documents/DocumentsPage';
 import { PermissionsMatrixPage } from '@/pages/permissions/PermissionsMatrixPage';
 import { TrashPage } from '@/pages/trash/TrashPage';
+import { ModulesPage } from '@/pages/modules/ModulesPage';
+import { ErpSettingsPage } from '@/pages/erpSettings/ErpSettingsPage';
 import { WorkflowEditorPage } from '@/pages/workflow/WorkflowEditorPage';
 import { AiCostDashboardPage } from '@/pages/ai-costs/AiCostDashboardPage';
 import { ConversationDetailPage } from '@/pages/inbox/ConversationDetailPage';
@@ -71,6 +73,13 @@ import { SocialPostEditPage } from '@/pages/social/SocialPostEditPage';
 import { ProductsListPage } from '@/pages/products/ProductsListPage';
 import { ProductCreatePage } from '@/pages/products/ProductCreatePage';
 import { ProductEditPage } from '@/pages/products/ProductEditPage';
+import { SalesDocumentsListPage } from '@/pages/salesDocuments/SalesDocumentsListPage';
+import { SalesDocumentEditPage } from '@/pages/salesDocuments/SalesDocumentEditPage';
+import { IncomingInvoicesListPage } from '@/pages/incomingInvoices/IncomingInvoicesListPage';
+import { BillingRunsPage } from '@/pages/billing/BillingRunsPage';
+import { HourlyRatesPage } from '@/pages/billing/HourlyRatesPage';
+import { IncomingInvoiceDetailPage } from '@/pages/incomingInvoices/IncomingInvoiceDetailPage';
+import { ProductAttributesPage } from '@/pages/productAttributes/ProductAttributesPage';
 import { ServicesListPage } from '@/pages/services/ServicesListPage';
 import { ServiceCreatePage } from '@/pages/services/ServiceCreatePage';
 import { ServiceEditPage } from '@/pages/services/ServiceEditPage';
@@ -284,8 +293,35 @@ export default function App() {
                 category: 'CRM',
                 subItems: [
                   { name: 'products', list: '/produkte', meta: { label: 'nav.products', icon: 'Boxes' } },
+                  { name: 'product_attributes', list: '/product-attributes', meta: { label: 'nav.product_attributes', icon: 'SlidersHorizontal' } },
                   { name: 'services', list: '/services', meta: { label: 'nav.services', icon: 'ConciergeBell' } },
                   { name: 'service_subscriptions', list: '/subscriptions', meta: { label: 'nav.service_subscriptions', icon: 'Receipt' } },
+                ],
+              },
+            },
+
+            {
+              name: 'business_documents',
+              list: '/sales-documents',
+              show: '/sales-documents/:id',
+              meta: { label: 'nav.sales_documents', icon: 'FileText', category: 'CRM' },
+            },
+            {
+              name: 'incoming_invoices',
+              list: '/incoming-invoices',
+              show: '/incoming-invoices/:id',
+              meta: { label: 'nav.incoming_invoices', icon: 'FileInput', category: 'CRM' },
+            },
+            {
+              name: '_billing',
+              list: '/billing-runs',
+              meta: {
+                label: 'nav.billing',
+                icon: 'ReceiptText',
+                category: 'CRM',
+                subItems: [
+                  { name: 'billing_runs', list: '/billing-runs', meta: { label: 'nav.billing_runs', icon: 'ReceiptText' } },
+                  { name: 'hourly_rates', list: '/hourly-rates', meta: { label: 'nav.hourly_rates', icon: 'Clock' } },
                 ],
               },
             },
@@ -337,6 +373,16 @@ export default function App() {
               name: 'discovered_external_records',
               list: '/discovered',
               meta: { label: 'nav.discovered_records', icon: 'PackageSearch', category: 'Einstellungen' },
+            },
+            {
+              name: 'workspace_modules',
+              list: '/modules',
+              meta: { label: 'nav.workspace_modules', icon: 'Boxes', category: 'Einstellungen' },
+            },
+            {
+              name: 'number_ranges',
+              list: '/document-numbers',
+              meta: { label: 'nav.erp_settings', icon: 'Hash', category: 'Einstellungen' },
             },
             {
               name: 'role_permission_overrides',
@@ -443,6 +489,13 @@ export default function App() {
               <Route path="/produkte" element={<ProductsListPage />} />
               <Route path="/produkte/create" element={<ProductCreatePage />} />
               <Route path="/produkte/:id" element={<ProductEditPage />} />
+              <Route path="/sales-documents" element={<SalesDocumentsListPage />} />
+              <Route path="/sales-documents/:id" element={<SalesDocumentEditPage />} />
+              <Route path="/incoming-invoices" element={<IncomingInvoicesListPage />} />
+              <Route path="/incoming-invoices/:id" element={<IncomingInvoiceDetailPage />} />
+              <Route path="/billing-runs" element={<BillingRunsPage />} />
+              <Route path="/hourly-rates" element={<HourlyRatesPage />} />
+              <Route path="/product-attributes" element={<ProductAttributesPage />} />
               <Route path="/services" element={<ServicesListPage />} />
               <Route path="/services/create" element={<ServiceCreatePage />} />
               <Route path="/services/:id" element={<ServiceEditPage />} />
@@ -459,6 +512,8 @@ export default function App() {
               <Route path="/research/leads" element={<LeadsListPage />} />
               <Route path="/permissions" element={<PermissionsMatrixPage />} />
               <Route path="/trash" element={<TrashPage />} />
+              <Route path="/modules" element={<ModulesPage />} />
+              <Route path="/document-numbers" element={<ErpSettingsPage />} />
               <Route path="/workflow" element={<WorkflowEditorPage />} />
               <Route path="/ki-kosten" element={<AiCostDashboardPage />} />
               <Route path="/webhooks" element={<PlaceholderPage resource="webhooks" />} />

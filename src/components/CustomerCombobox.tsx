@@ -24,6 +24,7 @@ type Props = {
   onChange: (next: string | null) => void;
   placeholder?: string;
   className?: string;
+  disabled?: boolean;
 };
 
 const PAGE_SIZE = 25;
@@ -35,7 +36,7 @@ const PAGE_SIZE = 25;
  * selected customer is fetched by IRI so its name shows even when it isn't in
  * the current result page.
  */
-export function CustomerCombobox({ value, onChange, placeholder, className }: Props) {
+export function CustomerCombobox({ value, onChange, placeholder, className, disabled }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -79,6 +80,7 @@ export function CustomerCombobox({ value, onChange, placeholder, className }: Pr
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          disabled={disabled}
           className={cn('w-full justify-start gap-2 font-normal', className)}
         >
           <Building2 className="size-3.5 shrink-0 text-muted-foreground" />
