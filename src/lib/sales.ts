@@ -61,6 +61,7 @@ export type SalesDocumentJsonld = HydraItemBaseSchema & {
   postedAt?: string | null;
   contentHash?: string | null;
   cancelledAt?: string | null;
+  sentAt?: string | null;
 };
 
 export type SalesLineJsonld = HydraItemBaseSchema & {

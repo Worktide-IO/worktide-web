@@ -3413,5 +3413,21 @@
   "sales.cancelled_by": "storniert durch {{doc}}",
   "sales.pdf": "PDF",
   "sales.pdf_preview": "Vorschau",
-  "sales.pdf_preview_hint": "PDF mit Wasserzeichen „Entwurf“; das endgültige PDF entsteht beim Buchen."
+  "sales.pdf_preview_hint": "PDF mit Wasserzeichen „Entwurf“; das endgültige PDF entsteht beim Buchen.",
+  "sales.send": "Senden",
+  "sales.send_title": "Beleg per E-Mail senden",
+  "sales.send_attachment": "Im Anhang: {{file}} (das archivierte PDF).",
+  "sales.send_from": "Absender",
+  "sales.send_to": "An",
+  "sales.send_cc": "CC",
+  "sales.send_cc_hint": "mehrere mit Komma trennen",
+  "sales.send_subject": "Betreff",
+  "sales.send_body": "Text",
+  "sales.send_missing": "Absender, Empfänger, Betreff und Text ausfüllen.",
+  "sales.send_no_mailbox": "Es gibt kein Postfach, aus dem du senden darfst.",
+  "sales.send_setup_mailbox": "Postfach einrichten",
+  "sales.send_queued": "Wird an {{to}} gesendet.",
+  "sales.send_failed": "Senden hat nicht geklappt.",
+  "sales.no_send_right": "Senden darf nur, wer Belege buchen darf.",
+  "sales.sent_at": "gesendet {{when}}"
 }

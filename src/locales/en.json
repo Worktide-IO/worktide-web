@@ -3413,5 +3413,21 @@
   "sales.cancelled_by": "cancelled by {{doc}}",
   "sales.pdf": "PDF",
   "sales.pdf_preview": "Preview",
-  "sales.pdf_preview_hint": "PDF with a “Draft” watermark; the final PDF is created on posting."
+  "sales.pdf_preview_hint": "PDF with a “Draft” watermark; the final PDF is created on posting.",
+  "sales.send": "Send",
+  "sales.send_title": "Send document by e-mail",
+  "sales.send_attachment": "Attached: {{file}} (the archived PDF).",
+  "sales.send_from": "From",
+  "sales.send_to": "To",
+  "sales.send_cc": "CC",
+  "sales.send_cc_hint": "separate several with commas",
+  "sales.send_subject": "Subject",
+  "sales.send_body": "Text",
+  "sales.send_missing": "Fill in sender, recipient, subject and text.",
+  "sales.send_no_mailbox": "There is no mailbox you may send from.",
+  "sales.send_setup_mailbox": "Set up a mailbox",
+  "sales.send_queued": "Sending to {{to}}.",
+  "sales.send_failed": "Sending failed.",
+  "sales.no_send_right": "Only people who may post documents can send them.",
+  "sales.sent_at": "sent {{when}}"
 }

@@ -1,6 +1,6 @@
 import { useList } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Ban, BookCheck, FileDown, FileText, Loader2, Package, Plus, Trash2, Type } from 'lucide-react';
+import { ArrowLeft, Ban, BookCheck, FileDown, FileText, Loader2, Mail, Package, Plus, Trash2, Type } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
@@ -34,6 +34,7 @@ import { apiErrorText, usePaymentTerms, useTaxCodes, type TaxCodeJsonld } from '
 import { formatDate, formatDateTime, intlLocale } from '@/lib/intl';
 import { formatMoney } from '@/lib/money';
 import type { Row } from '@/lib/refine';
+import { SendDocumentDialog } from './SendDocumentDialog';
 import {
   cancelDocument,
   convertDocument,
@@ -84,6 +85,7 @@ export function SalesDocumentEditPage() {
   const [notFound, setNotFound] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<'post' | 'cancel' | 'delete' | null>(null);
+  const [sendOpen, setSendOpen] = useState(false);
   const { rows: taxCodes } = useTaxCodes(true);
   const { rows: paymentTerms } = usePaymentTerms(true);
   const { allowed: canCreate, isLoading: createLoading } = useCapability('sales_document.create');
@@ -213,6 +215,7 @@ export function SalesDocumentEditPage() {
     });
 
   const postReason = postLoading ? '' : !canPost ? t('sales.no_post_right') : !hasItems ? t('sales.post_needs_items') : undefined;
+  const sendReason = postLoading ? '' : !canPost ? t('sales.no_send_right') : undefined;
   const cancelReason = cancelLoading
     ? ''
     : !canCancel
@@ -238,6 +241,7 @@ export function SalesDocumentEditPage() {
           <p className="text-sm text-muted-foreground">
             {doc.customerName}
             {doc.postedAt ? ` · ${t('sales.posted_at', { when: formatDateTime(doc.postedAt) })}` : null}
+            {doc.sentAt ? ` · ${t('sales.sent_at', { when: formatDateTime(doc.sentAt) })}` : null}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -250,6 +254,17 @@ export function SalesDocumentEditPage() {
             {busy === 'pdf' ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
             {draft ? t('sales.pdf_preview') : t('sales.pdf')}
           </Button>
+          {!draft ? (
+            <Button
+              variant="outline"
+              disabled={sendReason !== undefined || busy !== null}
+              title={sendReason || undefined}
+              onClick={() => setSendOpen(true)}
+            >
+              <Mail className="size-4" />
+              {t('sales.send')}
+            </Button>
+          ) : null}
           {draft ? (
             <>
               <Button
@@ -411,6 +426,15 @@ export function SalesDocumentEditPage() {
         </p>
       ) : null}
 
+      {sendOpen && !draft && doc.number ? (
+        <SendDocumentDialog
+          documentId={id!}
+          fileName={`${doc.number}.pdf`}
+          open={sendOpen}
+          onOpenChange={setSendOpen}
+          onSent={load}
+        />
+      ) : null}
       <AlertDialog open={confirm !== null} onOpenChange={(o) => (o ? null : setConfirm(null))}>
         <AlertDialogContent>
           <AlertDialogHeader>
