@@ -112,6 +112,7 @@ const CAP_GROUPS: { label: string; caps: { key: Capability; label: string; hint?
       { key: 'automation.manage', label: 'perm.cap.automation_manage' },
       { key: 'webhook.manage', label: 'perm.cap.webhook_manage' },
       { key: 'reports.view', label: 'perm.cap.reports_view' },
+      { key: 'trash.restore', label: 'perm.cap.trash_restore', hint: 'perm.hint.trash_restore' },
     ],
   },
 ];

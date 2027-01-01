@@ -30,6 +30,7 @@ import { ImportPage } from '@/pages/imports/ImportPage';
 import { AccessTokensPage } from '@/pages/access-tokens/AccessTokensPage';
 import { DocumentsPage } from '@/pages/documents/DocumentsPage';
 import { PermissionsMatrixPage } from '@/pages/permissions/PermissionsMatrixPage';
+import { TrashPage } from '@/pages/trash/TrashPage';
 import { WorkflowEditorPage } from '@/pages/workflow/WorkflowEditorPage';
 import { AiCostDashboardPage } from '@/pages/ai-costs/AiCostDashboardPage';
 import { ConversationDetailPage } from '@/pages/inbox/ConversationDetailPage';
@@ -370,6 +371,11 @@ export default function App() {
               list: '/imports',
               meta: { label: 'nav.imports', icon: 'Upload', category: 'Einstellungen' },
             },
+            {
+              name: 'trash',
+              list: '/trash',
+              meta: { label: 'nav.trash', icon: 'Trash2', category: 'Einstellungen' },
+            },
           ]}
           options={{
             syncWithLocation: true,
@@ -452,6 +458,7 @@ export default function App() {
               <Route path="/research/missions/:id" element={<ResearchMissionDetailPage />} />
               <Route path="/research/leads" element={<LeadsListPage />} />
               <Route path="/permissions" element={<PermissionsMatrixPage />} />
+              <Route path="/trash" element={<TrashPage />} />
               <Route path="/workflow" element={<WorkflowEditorPage />} />
               <Route path="/ki-kosten" element={<AiCostDashboardPage />} />
               <Route path="/webhooks" element={<PlaceholderPage resource="webhooks" />} />

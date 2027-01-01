@@ -43,6 +43,7 @@ export const NAV_ICONS = {
   Shield: Icons.Shield,
   Sparkles: Icons.Sparkles,
   Target: Icons.Target,
+  Trash2: Icons.Trash2,
   Upload: Icons.Upload,
   Users: Icons.Users,
   Webhook: Icons.Webhook,
