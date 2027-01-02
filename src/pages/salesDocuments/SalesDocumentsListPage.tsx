@@ -108,10 +108,17 @@ export function SalesDocumentsListPage({ kind = 'sales' }: { kind?: DocumentKind
           {t(`${cfg.prefix}.title`)}
         </h2>
         <div className="flex flex-col items-end gap-1">
+          <div className="flex gap-2">
+            {kind === 'purchasing' && isEnabled('inventory') ? (
+              <Button variant="outline" asChild>
+                <Link to="/reorder-proposal">{t('purchase.to_reorder')}</Link>
+              </Button>
+            ) : null}
           <Button onClick={() => setCreating(true)} disabled={!canCreate}>
             <Plus className="size-4" />
             {t(`${cfg.prefix}.new`)}
           </Button>
+          </div>
           {canCreate || rightsLoading ? null : <span className="text-xs text-muted-foreground">{t(`${cfg.prefix}.no_create_right`)}</span>}
         </div>
       </div>

@@ -38,7 +38,7 @@ import type { Row } from '@/lib/refine';
 import { DocumentPaymentsCard } from '@/pages/payments/DocumentPaymentsCard';
 
 import { SendDocumentDialog } from './SendDocumentDialog';
-import { fetchSupplierProducts } from '@/lib/purchasing';
+import { fetchSupplierProducts, setPurchaseOrderClosed } from '@/lib/purchasing';
 import {
   cancelDocument,
   convertDocument,
@@ -195,6 +195,12 @@ export function SalesDocumentEditPage() {
       const r = await convertDocument(id, type);
       navigate(documentPath(type, r.data.id ?? idOf(r.data['@id'])));
     });
+  const toggleClosed = () =>
+    run('close', async () => {
+      await setPurchaseOrderClosed(id, !doc.closedAt);
+      toast.success(doc.closedAt ? t('purchase.reopened') : t('purchase.closed_done'));
+      load();
+    });
   const addLine = (lineType: 'item' | 'text', product?: Row<ProductJsonld>) =>
     run('add', async () => {
       const position = lines.length ? Math.max(...lines.map((l) => l.position)) + 1 : 0;
@@ -290,6 +296,7 @@ export function SalesDocumentEditPage() {
             <FileText className="size-6 text-muted-foreground" />
             {t(`erp_settings.doc.${doc.type}`)} {doc.number ? <span className="font-mono">{doc.number}</span> : null}
             <Badge variant={STATUS_BADGE[doc.status]}>{t(`sales.status_${doc.status}`)}</Badge>
+            {doc.closedAt ? <Badge variant="outline">{t('purchase.closed')}</Badge> : null}
           </h2>
           <p className="text-sm text-muted-foreground">
             {doc.customerName}
@@ -343,13 +350,24 @@ export function SalesDocumentEditPage() {
           ) : null}
           {doc.status === 'posted' ? (
             <>
+              {doc.type === 'purchase_order' ? (
+                <Button
+                  variant="outline"
+                  disabled={!canPost || busy !== null}
+                  title={!canPost && !postLoading ? t('purchase.no_post_right') : doc.closedAt ? undefined : t('purchase.close_hint')}
+                  onClick={() => void toggleClosed()}
+                >
+                  {busy === 'close' ? <Loader2 className="size-4 animate-spin" /> : null}
+                  {doc.closedAt ? t('purchase.reopen') : t('purchase.close')}
+                </Button>
+              ) : null}
               {convertInto.length ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="outline"
-                      disabled={!canCreate || busy !== null}
-                      title={canCreate ? undefined : noCreate}
+                      disabled={!canCreate || busy !== null || Boolean(doc.closedAt)}
+                      title={doc.closedAt ? t('purchase.closed_no_receipt') : canCreate ? undefined : noCreate}
                     >
                       {busy === 'convert' ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
                       {t('sales.convert')}

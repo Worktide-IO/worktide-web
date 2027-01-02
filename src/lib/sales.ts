@@ -81,6 +81,8 @@ export type SalesDocumentJsonld = HydraItemBaseSchema & {
   postedAt?: string | null;
   contentHash?: string | null;
   cancelledAt?: string | null;
+  /** Purchase orders (E6c): closed with a rest that will not come. */
+  closedAt?: string | null;
   sentAt?: string | null;
   /** Set once the XRechnung is archived (e-invoice module). */
   einvoiceChecksum?: string | null;

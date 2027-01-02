@@ -86,6 +86,7 @@ import { PaymentsPage } from '@/pages/payments/PaymentsPage';
 import { IncomingInvoiceDetailPage } from '@/pages/incomingInvoices/IncomingInvoiceDetailPage';
 import { ProductAttributesPage } from '@/pages/productAttributes/ProductAttributesPage';
 import { PriceListsPage } from '@/pages/priceLists/PriceListsPage';
+import { ReorderProposalPage } from '@/pages/purchasing/ReorderProposalPage';
 import { StocktakePage } from '@/pages/stocktakes/StocktakePage';
 import { StocktakesPage } from '@/pages/stocktakes/StocktakesPage';
 import { StockPage } from '@/pages/stock/StockPage';
@@ -516,6 +517,7 @@ export default function App() {
               <Route path="/sales-documents/:id" element={<SalesDocumentEditPage />} />
               <Route path="/purchase-orders" element={<SalesDocumentsListPage kind="purchasing" />} />
               <Route path="/purchase-orders/:id" element={<SalesDocumentEditPage />} />
+              <Route path="/reorder-proposal" element={<ReorderProposalPage />} />
               <Route path="/incoming-invoices" element={<IncomingInvoicesListPage />} />
               <Route path="/incoming-invoices/:id" element={<IncomingInvoiceDetailPage />} />
               <Route path="/billing-runs" element={<BillingRunsPage />} />
