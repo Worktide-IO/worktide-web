@@ -40,7 +40,7 @@ RUN pnpm build
 ########################
 # 2. Serve
 ########################
-FROM nginx:1.30-alpine AS runtime
+FROM nginx:1.31-alpine AS runtime
 
 # Pull Alpine security fixes that landed after the base image was built
 # (e.g. busybox); the upstream tag is only rebuilt every few weeks.
