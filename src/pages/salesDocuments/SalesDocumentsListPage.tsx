@@ -1,6 +1,6 @@
 import { useTable, type CrudFilter } from '@refinedev/core';
 import { useTranslation } from 'react-i18next';
-import { FileText, Loader2, Plus, Search } from 'lucide-react';
+import { FileText, Loader2, Plus, Search, ShoppingCart } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -25,6 +25,8 @@ import { PAYMENT_STATE_BADGE, paymentState } from '@/lib/payments';
 import type { Row } from '@/lib/refine';
 import {
   CREATABLE_TYPES,
+  documentPath,
+  PURCHASE_TYPES,
   SALES_TYPES,
   STATUS_BADGE,
   useCapability,
@@ -35,52 +37,61 @@ import {
 
 type D = Row<SalesDocumentJsonld>;
 
+/** Sales and purchasing share the list; this is what differs. */
+const KINDS = {
+  sales: { module: 'sales', types: SALES_TYPES as readonly SalesDocumentType[], creatable: CREATABLE_TYPES, right: 'sales_document.create', prefix: 'sales' },
+  purchasing: { module: 'purchasing', types: PURCHASE_TYPES as readonly SalesDocumentType[], creatable: ['purchase_order'] as SalesDocumentType[], right: 'purchasing.create', prefix: 'purchase' },
+} as const;
+export type DocumentKind = keyof typeof KINDS;
+
 /**
  * Sales documents of the workspace: one list for every type, narrowed by a
  * type tab, a status and the number. Drafts show "Entwurf" where posted
  * documents show their number.
  */
-export function SalesDocumentsListPage() {
+export function SalesDocumentsListPage({ kind = 'sales' }: { kind?: DocumentKind }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const cfg = KINDS[kind];
   const { isEnabled, isLoading: modulesLoading } = useWorkspaceModules();
-  const paymentsOn = isEnabled('payments');
-  const { allowed: canCreate, isLoading: rightsLoading } = useCapability('sales_document.create');
+  const paymentsOn = isEnabled('payments') && kind === 'sales';
+  const { allowed: canCreate, isLoading: rightsLoading } = useCapability(cfg.right);
   const [type, setType] = useState<SalesDocumentType | 'all'>('all');
   const [status, setStatus] = useState<SalesDocumentStatus | 'all'>('all');
   const [number, setNumber] = useState('');
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    document.title = `${t('sales.title')} · Worktide`;
-  }, [t]);
+    document.title = `${t(`${cfg.prefix}.title`)} · Worktide`;
+  }, [t, cfg.prefix]);
 
   const { tableQuery, setFilters, setCurrentPage, currentPage, pageCount } = useTable<D>({
     resource: 'business_documents',
     sorters: { initial: [{ field: 'documentDate', order: 'desc' }, { field: 'createdAt', order: 'desc' }] },
     pagination: { currentPage: 1, pageSize: 50 },
     syncWithLocation: false,
-    queryOptions: { enabled: isEnabled('sales') },
+    queryOptions: { enabled: isEnabled(cfg.module) },
   });
 
   useEffect(() => {
     const wsId = readAuth(WORKSPACE_STORAGE_KEY);
     const filters: CrudFilter[] = [{ field: 'workspace', operator: 'eq', value: `/v1/workspaces/${wsId}` }];
-    if (type !== 'all') filters.push({ field: 'type', operator: 'eq', value: type });
+    // "All" means all of this list's types: sales and purchasing share the endpoint.
+    filters.push({ field: 'type', operator: 'eq', value: type !== 'all' ? type : [...cfg.types] });
     if (status !== 'all') filters.push({ field: 'status', operator: 'eq', value: status });
     if (number.trim()) filters.push({ field: 'number', operator: 'contains', value: number.trim() });
     setFilters(filters, 'replace');
     setCurrentPage(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, status, number]);
+  }, [type, status, number, kind]);
 
   const rows = tableQuery.data?.data ?? [];
 
-  if (!modulesLoading && !isEnabled('sales')) {
+  if (!modulesLoading && !isEnabled(cfg.module)) {
     return (
       <Card>
         <CardContent className="py-6 text-sm text-muted-foreground">
-          {t('sales.no_module')}{' '}
+          {t(`${cfg.prefix}.no_module`)}{' '}
           <Link to="/modules" className="text-primary underline underline-offset-2">
             {t('erp_settings.to_modules')}
           </Link>
@@ -93,24 +104,23 @@ export function SalesDocumentsListPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <h2 className="flex items-center gap-2 text-2xl">
-          <FileText className="size-6 text-muted-foreground" />
-          {t('sales.title')}
+          {kind === 'purchasing' ? <ShoppingCart className="size-6 text-muted-foreground" /> : <FileText className="size-6 text-muted-foreground" />}
+          {t(`${cfg.prefix}.title`)}
         </h2>
-        <Button
-          onClick={() => setCreating(true)}
-          disabled={!canCreate}
-          title={canCreate || rightsLoading ? undefined : t('sales.no_create_right')}
-        >
-          <Plus className="size-4" />
-          {t('sales.new')}
-        </Button>
+        <div className="flex flex-col items-end gap-1">
+          <Button onClick={() => setCreating(true)} disabled={!canCreate}>
+            <Plus className="size-4" />
+            {t(`${cfg.prefix}.new`)}
+          </Button>
+          {canCreate || rightsLoading ? null : <span className="text-xs text-muted-foreground">{t(`${cfg.prefix}.no_create_right`)}</span>}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={type} onValueChange={(v) => setType(v as SalesDocumentType | 'all')}>
           <TabsList className="flex-wrap">
             <TabsTrigger value="all">{t('sales.all_types')}</TabsTrigger>
-            {SALES_TYPES.map((ty) => (
+            {cfg.types.map((ty) => (
               <TabsTrigger key={ty} value={ty}>
                 {t(`erp_settings.doc.${ty}`)}
               </TabsTrigger>
@@ -147,14 +157,14 @@ export function SalesDocumentsListPage() {
           {tableQuery.isLoading ? (
             <Skeleton className="m-4 h-40" />
           ) : rows.length === 0 ? (
-            <p className="p-6 text-sm text-muted-foreground">{t('sales.empty')}</p>
+            <p className="p-6 text-sm text-muted-foreground">{t(`${cfg.prefix}.empty`)}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-40">{t('sales.number')}</TableHead>
                   <TableHead className="w-40">{t('sales.type')}</TableHead>
-                  <TableHead>{t('sales.customer')}</TableHead>
+                  <TableHead>{t(kind === 'purchasing' ? 'purchase.supplier' : 'sales.customer')}</TableHead>
                   <TableHead className="w-28">{t('sales.date')}</TableHead>
                   <TableHead className="w-32 text-right">{t('sales.gross')}</TableHead>
                   <TableHead className="w-44">{t('sales.status')}</TableHead>
@@ -162,9 +172,9 @@ export function SalesDocumentsListPage() {
               </TableHeader>
               <TableBody>
                 {rows.map((d) => (
-                  <TableRow key={d.id} className="cursor-pointer" onClick={() => navigate(`/sales-documents/${d.id}`)}>
+                  <TableRow key={d.id} className="cursor-pointer" onClick={() => navigate(documentPath(d.type, d.id ?? ''))}>
                     <TableCell className="font-mono text-xs">
-                      <Link to={`/sales-documents/${d.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
+                      <Link to={documentPath(d.type, d.id ?? '')} onClick={(e) => e.stopPropagation()} className="hover:underline">
                         {d.number ?? t('sales.status_draft')}
                       </Link>
                     </TableCell>
@@ -209,9 +219,10 @@ export function SalesDocumentsListPage() {
 
       {creating ? (
         <NewDocumentDialog
-          initialType={type !== 'all' && CREATABLE_TYPES.includes(type) ? type : 'quote'}
+          kind={kind}
+          initialType={type !== 'all' && cfg.creatable.includes(type) ? type : cfg.creatable[0]}
           onClose={() => setCreating(false)}
-          onCreated={(id) => navigate(`/sales-documents/${id}`)}
+          onCreated={(id, ty) => navigate(documentPath(ty, id))}
         />
       ) : null}
     </div>
@@ -219,15 +230,19 @@ export function SalesDocumentsListPage() {
 }
 
 function NewDocumentDialog({
+  kind,
   initialType,
   onClose,
   onCreated,
 }: {
+  kind: DocumentKind;
   initialType: SalesDocumentType;
   onClose: () => void;
-  onCreated: (id: string) => void;
+  onCreated: (id: string, type: SalesDocumentType) => void;
 }) {
   const { t } = useTranslation();
+  const cfg = KINDS[kind];
+  const purchase = kind === 'purchasing';
   const [type, setType] = useState<SalesDocumentType>(initialType);
   const [customer, setCustomer] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -242,7 +257,7 @@ function NewDocumentDialog({
         type,
         customer,
       });
-      onCreated(r.data.id ?? r.data['@id']?.split('/').pop() ?? '');
+      onCreated(r.data.id ?? r.data['@id']?.split('/').pop() ?? '', type);
     } catch (err) {
       toast.error(apiErrorText(err) ?? t('sales.create_failed'));
       setSaving(false);
@@ -253,18 +268,18 @@ function NewDocumentDialog({
     <Dialog open onOpenChange={(o) => (o ? null : onClose())}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('sales.new')}</DialogTitle>
-          <DialogDescription>{t('sales.new_hint')}</DialogDescription>
+          <DialogTitle>{t(`${cfg.prefix}.new`)}</DialogTitle>
+          <DialogDescription>{t(`${cfg.prefix}.new_hint`)}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="space-y-1">
+          <div className={cfg.creatable.length > 1 ? 'space-y-1' : 'hidden'}>
             <Label>{t('sales.type')}</Label>
             <Select value={type} onValueChange={(v) => setType(v as SalesDocumentType)}>
               <SelectTrigger aria-label={t('sales.type')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {CREATABLE_TYPES.map((ty) => (
+                {cfg.creatable.map((ty) => (
                   <SelectItem key={ty} value={ty}>
                     {t(`erp_settings.doc.${ty}`)}
                   </SelectItem>
@@ -273,15 +288,15 @@ function NewDocumentDialog({
             </Select>
           </div>
           <div className="space-y-1">
-            <Label>{t('sales.customer')}</Label>
-            <CustomerCombobox value={customer} onChange={setCustomer} className="w-full" />
+            <Label>{t(purchase ? 'purchase.supplier' : 'sales.customer')}</Label>
+            <CustomerCombobox value={customer} onChange={setCustomer} className="w-full" vendorsOnly={purchase} aria-label={t(purchase ? 'purchase.supplier' : 'sales.customer')} />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             {t('action.cancel')}
           </Button>
-          <Button onClick={() => void create()} disabled={!customer || saving} title={customer ? undefined : t('sales.pick_customer')}>
+          <Button onClick={() => void create()} disabled={!customer || saving} title={customer ? undefined : t(purchase ? 'purchase.pick_supplier' : 'sales.pick_customer')}>
             {saving ? <Loader2 className="size-4 animate-spin" /> : null}
             {t('sales.create')}
           </Button>

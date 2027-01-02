@@ -38,12 +38,15 @@ import type { Row } from '@/lib/refine';
 import { DocumentPaymentsCard } from '@/pages/payments/DocumentPaymentsCard';
 
 import { SendDocumentDialog } from './SendDocumentDialog';
+import { fetchSupplierProducts } from '@/lib/purchasing';
 import {
   cancelDocument,
   convertDocument,
   decimalInput,
+  documentPath,
   fetchTaxSuggestions,
   idOf,
+  isPurchaseType,
   postDocument,
   STATUS_BADGE,
   UNITS,
@@ -100,11 +103,18 @@ export function SalesDocumentEditPage() {
     if (!inventory) return;
     fetchWarehouses().then(setWarehouses).catch(() => setWarehouses([]));
   }, [inventory]);
-  const { allowed: canCreate, isLoading: createLoading } = useCapability('sales_document.create');
-  const { allowed: canPost, isLoading: postLoading } = useCapability('sales_document.post');
-  const { allowed: canCancel, isLoading: cancelLoading } = useCapability('sales_document.cancel');
+  // Sales and purchasing documents share the editor; the type decides the rights (E6b).
+  const purchase = doc !== null && isPurchaseType(doc.type);
+  const salesCreate = useCapability('sales_document.create');
+  const salesPost = useCapability('sales_document.post');
+  const salesCancel = useCapability('sales_document.cancel');
+  const buyCreate = useCapability('purchasing.create');
+  const buyApprove = useCapability('purchasing.approve');
+  const { allowed: canCreate, isLoading: createLoading } = purchase ? buyCreate : salesCreate;
+  const { allowed: canPost, isLoading: postLoading } = purchase ? buyApprove : salesPost;
+  const { allowed: canCancel, isLoading: cancelLoading } = purchase ? buyApprove : salesCancel;
   // While the rights load, buttons wait disabled without claiming a missing right.
-  const noCreate = createLoading ? undefined : t('sales.no_create_right');
+  const noCreate = createLoading ? undefined : t(purchase ? 'purchase.no_create_right' : 'sales.no_create_right');
 
   const load = useCallback(() => {
     Promise.all([
@@ -178,12 +188,12 @@ export function SalesDocumentEditPage() {
   const remove = () =>
     run('delete', async () => {
       await api.delete(`/business_documents/${id}`);
-      navigate('/sales-documents');
+      navigate(purchase ? '/purchase-orders' : '/sales-documents');
     });
   const convert = (type: SalesDocumentType) =>
     run('convert', async () => {
       const r = await convertDocument(id, type);
-      navigate(`/sales-documents/${r.data.id ?? idOf(r.data['@id'])}`);
+      navigate(documentPath(type, r.data.id ?? idOf(r.data['@id'])));
     });
   const addLine = (lineType: 'item' | 'text', product?: Row<ProductJsonld>) =>
     run('add', async () => {
@@ -193,6 +203,8 @@ export function SalesDocumentEditPage() {
         product && doc
           ? (await fetchLinePrices({ products: [product['@id']], customer: doc.customer, currency: doc.currency, date: doc.documentDate?.slice(0, 10) }))[0]
           : undefined;
+      // Bought at the supplier's price (supplier article, E6a), not sold at the list price.
+      const bought = product && purchase ? (await fetchSupplierProducts(product['@id'])).find((sp) => sp.supplier === doc.customer) : undefined;
       await api.post('/business_document_lines', {
         document: iri,
         lineType,
@@ -205,8 +217,15 @@ export function SalesDocumentEditPage() {
                 ? {
                     product: product['@id'],
                     sku: product.sku ?? null,
+                    // At least what the supplier sells (E6a).
+                    ...(purchase && bought?.minOrderQuantity ? { quantity: bought.minOrderQuantity } : {}),
                     unit: priced?.unit ?? product.unit ?? 'C62',
-                    unitPriceNet: priced?.priceMinor != null ? (priced.priceMinor / 100).toFixed(2) : '0',
+                    unitPriceNet: purchase
+                      ? (bought?.purchasePriceNet ?? '0')
+                      : priced?.priceMinor != null
+                        ? (priced.priceMinor / 100).toFixed(2)
+                        : '0',
+                    ...(purchase && bought?.supplierSku ? { description: t('purchase.supplier_sku_line', { sku: bought.supplierSku }) } : {}),
                   }
                 : {}),
             }
@@ -246,12 +265,12 @@ export function SalesDocumentEditPage() {
       URL.revokeObjectURL(url);
     });
 
-  const postReason = postLoading ? '' : !canPost ? t('sales.no_post_right') : !hasItems ? t('sales.post_needs_items') : undefined;
-  const sendReason = postLoading ? '' : !canPost ? t('sales.no_send_right') : undefined;
+  const postReason = postLoading ? '' : !canPost ? t(purchase ? 'purchase.no_post_right' : 'sales.no_post_right') : !hasItems ? t('sales.post_needs_items') : undefined;
+  const sendReason = postLoading ? '' : !canPost ? t(purchase ? 'purchase.no_post_right' : 'sales.no_send_right') : undefined;
   const cancelReason = cancelLoading
     ? ''
     : !canCancel
-    ? t('sales.no_cancel_right')
+    ? t(purchase ? 'purchase.no_post_right' : 'sales.no_cancel_right')
     : doc.type === 'cancellation'
       ? t('sales.cancellation_final')
       : paymentCount > 0
@@ -263,9 +282,9 @@ export function SalesDocumentEditPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <Link to="/sales-documents" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
+          <Link to={purchase ? '/purchase-orders' : '/sales-documents'} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
             <ArrowLeft className="size-4" />
-            {t('sales.title')}
+            {t(purchase ? 'purchase.title' : 'sales.title')}
           </Link>
           <h2 className="flex flex-wrap items-center gap-2 text-2xl">
             <FileText className="size-6 text-muted-foreground" />
@@ -294,7 +313,7 @@ export function SalesDocumentEditPage() {
               {t('sales.xrechnung')}
             </Button>
           ) : null}
-          {!draft ? (
+          {!draft && doc.type !== 'goods_receipt' ? (
             <Button
               variant="outline"
               disabled={sendReason !== undefined || busy !== null}
@@ -318,7 +337,7 @@ export function SalesDocumentEditPage() {
               </Button>
               <Button disabled={postReason !== undefined || busy !== null} title={postReason || undefined} onClick={() => setConfirm('post')}>
                 {busy === 'post' ? <Loader2 className="size-4 animate-spin" /> : <BookCheck className="size-4" />}
-                {t('sales.post')}
+                {t(doc.type === 'purchase_order' ? 'purchase.post_order' : doc.type === 'goods_receipt' ? 'purchase.post_receipt' : 'sales.post')}
               </Button>
             </>
           ) : null}
@@ -368,7 +387,7 @@ export function SalesDocumentEditPage() {
           editable={editable}
           paymentTerms={paymentTerms.filter((p) => p.active || p['@id'] === doc.paymentTerm)}
           // Only documents that move goods, and only with a choice to make.
-          warehouses={inventory && (doc.type === 'delivery_note' || doc.type === 'invoice') ? warehouses.filter((w) => w.active || w['@id'] === doc.warehouse) : []}
+          warehouses={inventory && (['delivery_note', 'invoice', 'purchase_order', 'goods_receipt'] as const).some((ty) => ty === doc.type) ? warehouses.filter((w) => w.active || w['@id'] === doc.warehouse) : []}
           onSaved={load}
         />
         <AddressCard key={`a-${doc.status}-${doc.customer}`} doc={doc} editable={editable} onSaved={load} />
@@ -486,7 +505,9 @@ export function SalesDocumentEditPage() {
             <AlertDialogDescription>
               {confirm === 'cancel' && (doc.type === 'invoice' || doc.type === 'credit_note')
                 ? t('sales.confirm_cancel_invoice')
-                : confirm
+                : confirm && confirm !== 'delete' && doc.type === 'goods_receipt'
+                  ? t(`purchase.confirm_${confirm}_receipt`)
+                  : confirm
                   ? t(`sales.confirm_${confirm}_text`)
                   : null}
             </AlertDialogDescription>
@@ -516,14 +537,14 @@ function ChainInfo({ doc, related, followUps }: { doc: Doc; related: Record<stri
   const label = (d: Doc | undefined) =>
     d ? `${t(`erp_settings.doc.${d.type}`)} ${d.number ?? t('sales.status_draft')}` : t('sales.loading');
   const items: { key: string; text: string; to: string }[] = [];
-  if (doc.source && doc.source !== doc.corrects) items.push({ key: 'src', text: t('sales.from', { doc: label(related[doc.source]) }), to: `/sales-documents/${idOf(doc.source)}` });
+  if (doc.source && doc.source !== doc.corrects) items.push({ key: 'src', text: t('sales.from', { doc: label(related[doc.source]) }), to: documentPath(related[doc.source]?.type ?? doc.type, idOf(doc.source)) });
   if (doc.corrects)
-    items.push({ key: 'cor', text: t('sales.corrects', { doc: label(related[doc.corrects]) }), to: `/sales-documents/${idOf(doc.corrects)}` });
+    items.push({ key: 'cor', text: t('sales.corrects', { doc: label(related[doc.corrects]) }), to: documentPath(doc.type, idOf(doc.corrects)) });
   for (const f of followUps)
     items.push({
       key: f['@id'] ?? '',
       text: t(f.type === 'cancellation' ? 'sales.cancelled_by' : 'sales.follow_up', { doc: label(f) }),
-      to: `/sales-documents/${idOf(f['@id'])}`,
+      to: documentPath(f.type, idOf(f['@id'])),
     });
   if (!items.length) return null;
 
@@ -588,7 +609,7 @@ function HeaderCard({
 
   const field = (k: string, type: 'date' | 'text' = 'text') => (
     <div className="space-y-1">
-      <Label htmlFor={`doc-${k}`}>{t(`sales.field_${k}`)}</Label>
+      <Label htmlFor={`doc-${k}`}>{t(k === 'customerReference' && isPurchaseType(doc.type) ? 'purchase.field_reference' : `sales.field_${k}`)}</Label>
       <Input
         id={`doc-${k}`}
         type={type}
@@ -624,7 +645,7 @@ function HeaderCard({
               .filter(([, v]) => v)
               .map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-muted-foreground">{t(`sales.field_${k}`)}</dt>
+                  <dt className="text-muted-foreground">{t(k === 'customerReference' && isPurchaseType(doc.type) ? 'purchase.field_reference' : `sales.field_${k}`)}</dt>
                   <dd>{v}</dd>
                 </div>
               ))}
@@ -650,8 +671,14 @@ function HeaderCard({
           }}
         >
           <div className="space-y-1 sm:col-span-2">
-            <Label>{t('sales.customer')}</Label>
-            <CustomerCombobox value={form.customer} onChange={(v) => setForm((f) => ({ ...f, customer: v ?? f.customer }))} className="w-full" />
+            <Label>{t(isPurchaseType(doc.type) ? 'purchase.supplier' : 'sales.customer')}</Label>
+            <CustomerCombobox
+              value={form.customer}
+              onChange={(v) => setForm((f) => ({ ...f, customer: v ?? f.customer }))}
+              className="w-full"
+              vendorsOnly={isPurchaseType(doc.type)}
+              aria-label={t(isPurchaseType(doc.type) ? 'purchase.supplier' : 'sales.customer')}
+            />
             {errors.customer ? <p className="text-xs text-destructive">{errors.customer}</p> : null}
           </div>
           {field('documentDate', 'date')}
@@ -691,7 +718,9 @@ function HeaderCard({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">{t(doc.type === 'invoice' ? 'sales.warehouse_hint_invoice' : 'sales.warehouse_hint_delivery_note')}</p>
+              <p className="text-xs text-muted-foreground">
+                {t(isPurchaseType(doc.type) ? 'purchase.warehouse_hint' : doc.type === 'invoice' ? 'sales.warehouse_hint_invoice' : 'sales.warehouse_hint_delivery_note')}
+              </p>
               {errors.warehouse ? <p className="text-xs text-destructive">{errors.warehouse}</p> : null}
             </div>
           ) : null}
@@ -748,7 +777,7 @@ function AddressCard({ doc, editable, onSaved }: { doc: Doc; editable: boolean; 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{t('sales.billing_address')}</CardTitle>
+        <CardTitle className="text-base">{t(isPurchaseType(doc.type) ? 'purchase.address' : 'sales.billing_address')}</CardTitle>
       </CardHeader>
       <CardContent>
         {editable ? (

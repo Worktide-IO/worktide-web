@@ -7,7 +7,19 @@ import { useWorkspaceRole, type WorkspaceRole } from '@/hooks/useWorkspaceRole';
 
 /** Sales document types in chain order (mirrors BusinessDocument::SALES_TYPES). */
 export const SALES_TYPES = ['quote', 'order', 'delivery_note', 'invoice', 'credit_note', 'cancellation', 'dunning_notice'] as const;
-export type SalesDocumentType = (typeof SALES_TYPES)[number];
+/** Purchasing (E6b, module purchasing): same model, bought in instead of sold. */
+export const PURCHASE_TYPES = ['purchase_order', 'goods_receipt'] as const;
+/** Every business document type; the name stays from the time there were only sales. */
+export type SalesDocumentType = (typeof SALES_TYPES)[number] | (typeof PURCHASE_TYPES)[number];
+
+export function isPurchaseType(type: SalesDocumentType): boolean {
+  return (PURCHASE_TYPES as readonly string[]).includes(type);
+}
+
+/** Where a document opens: purchasing documents under /purchase-orders. */
+export function documentPath(type: SalesDocumentType | undefined, id: string | undefined): string {
+  return `${type && isPurchaseType(type) ? '/purchase-orders' : '/sales-documents'}/${id ?? ''}`;
+}
 
 /** Types a person creates directly; credit notes and cancellations come from an invoice. */
 export const CREATABLE_TYPES: SalesDocumentType[] = ['quote', 'order', 'delivery_note', 'invoice'];

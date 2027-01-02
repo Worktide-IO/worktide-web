@@ -43,6 +43,7 @@ export function StockPage() {
   const { t } = useTranslation();
   const { isEnabled, isLoading: modulesLoading } = useWorkspaceModules();
   const on = isEnabled('inventory');
+  const purchasing = isEnabled('purchasing');
   const { allowed: canBook } = useCapability('inventory.book');
   const { allowed: canAdjust } = useCapability('inventory.adjust');
   const [warehouses, setWarehouses] = useState<Warehouse[] | null>(null);
@@ -160,6 +161,7 @@ export function StockPage() {
                     <TableHead className="text-right">{t('stock.total')}</TableHead>
                     <TableHead className="text-right">{t('stock.reserved')}</TableHead>
                     <TableHead className="text-right">{t('stock.available')}</TableHead>
+                    {purchasing ? <TableHead className="text-right">{t('stock.on_order')}</TableHead> : null}
                     <TableHead className="w-0" />
                   </TableRow>
                 </TableHeader>
@@ -182,6 +184,7 @@ export function StockPage() {
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{formatQuantity(r.reserved)}</TableCell>
                       <AvailableCell value={r.available} />
+                      {purchasing ? <TableCell className="text-right tabular-nums">{Number(r.onOrder) === 0 ? <span className="text-muted-foreground">–</span> : formatQuantity(r.onOrder)}</TableCell> : null}
                       <TableCell>
                         <Button size="sm" variant="ghost" disabled={!canBook} title={canBook ? undefined : t('stock.no_right')} onClick={() => setBooking({ kind: 'receipt', row: r })} aria-label={t('stock.receipt_for', { name: r.name })}>
                           <PackagePlus className="size-4" />

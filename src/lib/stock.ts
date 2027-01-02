@@ -41,6 +41,8 @@ export type StockRow = {
   reserved: string;
   /** total − reserved; negative = back order. */
   available: string;
+  /** Still expected from posted purchase orders (E6b). */
+  onOrder: string;
   /** warehouse IRI → level */
   levels: Record<string, string>;
 };

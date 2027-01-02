@@ -319,6 +319,12 @@ export default function App() {
               meta: { label: 'nav.sales_documents', icon: 'FileText', category: 'CRM' },
             },
             {
+              name: 'purchase_orders',
+              list: '/purchase-orders',
+              show: '/purchase-orders/:id',
+              meta: { label: 'nav.purchase_orders', icon: 'ShoppingCart', category: 'CRM' },
+            },
+            {
               name: 'incoming_invoices',
               list: '/incoming-invoices',
               show: '/incoming-invoices/:id',
@@ -508,6 +514,8 @@ export default function App() {
               <Route path="/produkte/:id" element={<ProductEditPage />} />
               <Route path="/sales-documents" element={<SalesDocumentsListPage />} />
               <Route path="/sales-documents/:id" element={<SalesDocumentEditPage />} />
+              <Route path="/purchase-orders" element={<SalesDocumentsListPage kind="purchasing" />} />
+              <Route path="/purchase-orders/:id" element={<SalesDocumentEditPage />} />
               <Route path="/incoming-invoices" element={<IncomingInvoicesListPage />} />
               <Route path="/incoming-invoices/:id" element={<IncomingInvoiceDetailPage />} />
               <Route path="/billing-runs" element={<BillingRunsPage />} />
